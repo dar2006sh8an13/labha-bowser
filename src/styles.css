@@ -434,3 +434,16 @@ button { color: inherit; }
 .toggle-row input[type="checkbox"]::after { position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--text-strong); content: ""; transition: transform .15s ease; }
 .toggle-row input[type="checkbox"]:checked { background: var(--accent); }
 .toggle-row input[type="checkbox"]:checked::after { background: var(--bg); transform: translateX(14px); }
+
+@media (max-width: 720px) {
+  .browser { min-width: 0; min-height: 0; }
+  .tab-strip { padding: 4px 10px 0; gap: 8px; }
+  .window-caption { display: none; }
+  .tab { width: 140px; min-width: 72px; padding: 0 8px; }
+  .toolbar { height: auto; flex-wrap: wrap; gap: 6px; padding: 6px 10px 8px; }
+  .address-form { order: 1; flex: 1 0 100%; }
+  .bookmarks-bar { padding: 0 10px 6px; }
+  .side-panel { width: 100%; flex: 1 0 100%; border-left: 0; }
+  .settings-layout { grid-template-columns: 1fr; }
+  .settings-nav { flex-direction: row; overflow-x: auto; }
+}

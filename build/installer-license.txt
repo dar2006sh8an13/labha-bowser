@@ -1,0 +1,43 @@
+LABHA BROWSER 1.0 - LICENSE AGREEMENT, PRIVACY POLICY & TERMS
+================================================================================
+
+1. SOFTWARE LICENSE (MIT LICENSE)
+--------------------------------------------------------------------------------
+Copyright (c) 2026 Labha Browser
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+2. PRIVACY POLICY
+--------------------------------------------------------------------------------
+- Local-Only Storage: Bookmarks, browsing history, download records, site
+  permissions, and settings are stored strictly on your local computer.
+- Zero Telemetry: Labha Browser does not collect or transmit usage analytics,
+  browsing history, or personal data to any developer server.
+- Private Windows: Private browsing sessions keep history, cookies, downloads,
+  and permissions in memory only and wipe them when closed.
+- Built-in Tracker Blocking: Ad and tracker blocking runs locally on your
+  device using built-in and user-enabled filter rules.
+
+
+3. SUPPORT & UPDATES
+--------------------------------------------------------------------------------
+- Documentation: See docs/INSTALLATION.md and RELEASE_NOTES.md
+- Issue Tracker: https://github.com/dar2006sh8an13/labha-bowser/issues
+- Security Policy: See SECURITY.md in the repository

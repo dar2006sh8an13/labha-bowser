@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.LabhaBrowser" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:statusBarColor">#181C19</item>
+        <item name="android:navigationBarColor">#101311</item>
+    </style>
+</resources>

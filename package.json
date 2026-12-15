@@ -4,6 +4,7 @@
   "private": true,
   "description": "A fast, privacy-focused desktop browser built with Electron, React, and TypeScript.",
   "author": "Labha Browser",
+  "license": "MIT",
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "npm run build:electron && concurrently -k \"vite --host 127.0.0.1\" \"wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 node electron/launch.cjs\"",
@@ -17,7 +18,8 @@
     "dist:win": "npm run build && electron-builder --win --x64",
     "dist:win:dir": "npm run build && electron-builder --win dir --x64",
     "dist:linux": "npm run build && electron-builder --linux",
-    "dist:mac": "npm run build && electron-builder --mac"
+    "dist:mac": "npm run build && electron-builder --mac",
+    "build:android-chrome": "npm run build && node -e \"const fs=require('node:fs'); fs.rmSync('android/app/src/main/assets/chrome',{recursive:true,force:true}); fs.cpSync('dist','android/app/src/main/assets/chrome',{recursive:true});\""
   },
   "build": {
     "appId": "com.labhabrowser.app",
@@ -56,7 +58,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Labha Browser",
-      "uninstallDisplayName": "Labha Browser"
+      "uninstallDisplayName": "Labha Browser",
+      "license": "build/installer-license.txt"
     },
     "linux": {
       "target": [
