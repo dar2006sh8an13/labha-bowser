@@ -2,16 +2,16 @@
 
 ### A Lightweight. Modern. Privacy-Focused Desktop Browser.
 
-\<p align="center">
-&#x20; \<strong>Browse the web. Experience simplicity. Stay in control.\</strong>
-\</p>
+<p align="center">
+  <strong>Browse the web. Experience simplicity. Stay in control.</strong>
+</p>
 
-\<p align="center">
-&#x20; \<img src="[https://img.shields.io/badge/Version-1.0.0-2563EB?style=for-the-badge&logo=github](https://img.shields.io/badge/Version-1.0.0-2563EB?style=for-the-badge\&logo=github)" alt="Version"/>
-&#x20; \<img src="[https://img.shields.io/badge/Electron-Desktop-47848F?style=for-the-badge&logo=electron](https://img.shields.io/badge/Electron-Desktop-47848F?style=for-the-badge\&logo=electron)" alt="Electron"/>
-&#x20; \<img src="[https://img.shields.io/badge/React-UI-61DAFB?style=for-the-badge&logo=react](https://img.shields.io/badge/React-UI-61DAFB?style=for-the-badge\&logo=react)" alt="React"/>
-&#x20; \<img src="[https://img.shields.io/badge/TypeScript-Development-3178C6?style=for-the-badge&logo=typescript](https://img.shields.io/badge/TypeScript-Development-3178C6?style=for-the-badge\&logo=typescript)" alt="TypeScript"/>
-\</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Version-1.0.0-2563EB?style=for-the-badge&logo=github" alt="Version"/>
+  <img src="https://img.shields.io/badge/Electron-Desktop-47848F?style=for-the-badge&logo=electron" alt="Electron"/>
+  <img src="https://img.shields.io/badge/React-UI-61DAFB?style=for-the-badge&logo=react" alt="React"/>
+  <img src="https://img.shields.io/badge/TypeScript-Development-3178C6?style=for-the-badge&logo=typescript" alt="TypeScript"/>
+</p>
 
 ---
 
@@ -25,9 +25,9 @@ It delivers a clean browsing experience with Chromium-powered website rendering,
 
 ## 🎨 Key Features
 
-\<table>
-\<tr>
-\<td width="50%">
+<table>
+<tr>
+<td width="50%">
 
 ### 🌍 Web Browsing
 
@@ -37,8 +37,8 @@ It delivers a clean browsing experience with Chromium-powered website rendering,
 - HTTPS-first domain navigation
 - Loading indicators
 
-\</td>
-\<td width="50%">
+</td>
+<td width="50%">
 
 ### 📑 Tab Management
 
@@ -48,10 +48,10 @@ It delivers a clean browsing experience with Chromium-powered website rendering,
 - New-window links open in tabs
 - Keyboard shortcuts
 
-\</td>
-\</tr>
-\<tr>
-\<td width="50%">
+</td>
+</tr>
+<tr>
+<td width="50%">
 
 ### 🔒 Security Architecture
 
@@ -60,8 +60,8 @@ It delivers a clean browsing experience with Chromium-powered website rendering,
 - Secure IPC communication
 - Main-process security controls
 
-\</td>
-\<td width="50%">
+</td>
+<td width="50%">
 
 ### ⚡ Development
 
@@ -71,29 +71,29 @@ It delivers a clean browsing experience with Chromium-powered website rendering,
 - Vite development server
 - Automated tests and builds
 
-\</td>
-\</tr>
-\</table>
+</td>
+</tr>
+</table>
 
 ## 🛠️ Technology Stack
 
-| Technology | Purpose                       |
-| ---------- | ----------------------------- |
-| Electron   | Desktop application framework |
-| Chromium   | Website rendering engine      |
-| React.js   | User interface                |
-| TypeScript | Type-safe development         |
-| Vite       | Development and build tooling |
-| Node.js    | Runtime environment           |
-| npm        | Package management            |
+| Technology | Purpose |
+|---|---|
+| Electron | Desktop application framework |
+| Chromium | Website rendering engine |
+| React.js | User interface |
+| TypeScript | Type-safe development |
+| Vite | Development and build tooling |
+| Node.js | Runtime environment |
+| npm | Package management |
 
 ## 🖥️ Platform Packages
 
 | Platform | Package Format |
-| -------- | -------------- |
-| Windows  | NSIS Installer |
-| Linux    | AppImage / DEB |
-| macOS    | DMG / ZIP      |
+|---|---|
+| Windows | NSIS Installer |
+| Linux | AppImage / DEB |
+| macOS | DMG / ZIP |
 
 *Platform support is subject to successful builds and testing.*
 
@@ -133,24 +133,24 @@ Labha Browser should now launch in development mode.
 
 ## ⚙️ Available Commands
 
-| Command              | Description                                |
-| -------------------- | ------------------------------------------ |
-| `npm run dev`        | Start development mode                     |
-| `npm run build`      | Build the application                      |
-| `npm start`          | Launch production build                    |
-| `npm test`           | Run automated tests                        |
-| `npm run qa`         | Run typecheck, tests, and production build |
-| `npm run dist:win`   | Build Windows installer                    |
-| `npm run dist:linux` | Build Linux packages                       |
-| `npm run dist:mac`   | Build macOS packages                       |
+| Command | Description |
+|---|---|
+| `npm run dev` | Start development mode |
+| `npm run build` | Build the application |
+| `npm start` | Launch production build |
+| `npm test` | Run automated tests |
+| `npm run qa` | Run typecheck, tests, and production build |
+| `npm run dist:win` | Build Windows installer |
+| `npm run dist:linux` | Build Linux packages |
+| `npm run dist:mac` | Build macOS packages |
 
 ## ⌨️ Keyboard Shortcuts
 
-| Shortcut   | Action              |
-| ---------- | ------------------- |
-| `Ctrl + T` | Open a new tab      |
-| `Ctrl + W` | Close current tab   |
-| `Ctrl + L` | Focus address bar   |
+| Shortcut | Action |
+|---|---|
+| `Ctrl + T` | Open a new tab |
+| `Ctrl + W` | Close current tab |
+| `Ctrl + L` | Focus address bar |
 | `Ctrl + R` | Reload current page |
 
 ## 📁 Project Structure
@@ -206,9 +206,9 @@ Security architecture is subject to ongoing testing and review. It does not cons
 
 ## 👨‍💻 Project Developers
 
-\<table>
-\<tr>
-\<td align="center" width="50%">
+<table>
+<tr>
+<td align="center" width="50%">
 
 ### Darshan PL
 
@@ -216,8 +216,8 @@ Security architecture is subject to ongoing testing and review. It does not cons
 
 Product Development & Architecture
 
-\</td>
-\<td align="center" width="50%">
+</td>
+<td align="center" width="50%">
 
 ### Naqeeb
 
@@ -225,12 +225,12 @@ Product Development & Architecture
 
 Software Development & Implementation
 
-\</td>
-\</tr>
-\</table>
+</td>
+</tr>
+</table>
 
-**Project:** Labha Browser
-**Version:** 1.0.0
+**Project:** Labha Browser  
+**Version:** 1.0.0  
 **Category:** Desktop Web Browser
 
 ## 🚀 Project Roadmap
@@ -256,6 +256,15 @@ Contributions, bug reports, suggestions, and improvements are welcome.
 
 ## 📬 Project Repository
 
-\<p align="center">   \<a href="[https://github.com/dar2006sh8an13/labha-bowser](https://github.com/dar2006sh8an13/labha-bowser)">     \<img src="[https://img.shields.io/badge/GitHub-Labha%20Browser-181717?style=for-the-badge&logo=github](https://img.shields.io/badge/GitHub-Labha%20Browser-181717?style=for-the-badge\&logo=github)" alt="GitHub Repository"/>   \</a> \</p>
+<p align="center">
+  <a href="https://github.com/dar2006sh8an13/labha-bowser">
+    <img src="https://img.shields.io/badge/GitHub-Labha%20Browser-181717?style=for-the-badge&logo=github" alt="GitHub Repository"/>
+  </a>
+</p>
 
-\<p align="center">   \<strong>LABHA BROWSER\</strong>\<br/>   Built with ❤️ by Darshan PL & Naqeeb.   \<br/>\<br/>   \<em>Simple Browsing. Better Experience.\</em> \</p>
+<p align="center">
+  <strong>LABHA BROWSER</strong><br/>
+  Built with ❤️ by Darshan PL & Naqeeb.
+  <br/><br/>
+  <em>Simple Browsing. Better Experience.</em>
+</p>
