@@ -3,6 +3,7 @@ export interface BrowserTab {
   title: string;
   url: string;
   isLoading: boolean;
+  isSuspended?: boolean;
   errorMessage?: string;
   canGoBack: boolean;
   canGoForward: boolean;

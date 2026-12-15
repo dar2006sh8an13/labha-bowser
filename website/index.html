@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Labha Browser 1.0 — Fast, Private Desktop Browser</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container nav">
+        <a class="brand" href="#top">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>LABHA <strong>BROWSER</strong></span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#features">Features</a>
+          <a href="#security">Privacy</a>
+          <a href="#downloads">Download</a>
+          <a href="../docs/INSTALLATION.md">Docs</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero container">
+        <span class="badge">Production Release · v1.0.0</span>
+        <h1>A fast, private desktop browser built without bloat.</h1>
+        <p class="lead">
+          Labha Browser pairs Chromium-backed multi-tab browsing with built-in ad &amp; tracker
+          blocking, local SQLite bookmarks and history, download management, and automatic
+          inactive tab suspension.
+        </p>
+        <div class="cta-row">
+          <a class="btn primary" href="#downloads">Download v1.0.0</a>
+          <a class="btn secondary" href="../RELEASE_NOTES.md">Release Notes</a>
+        </div>
+      </section>
+
+      <section id="features" class="container grid-section">
+        <h2>Designed for everyday speed</h2>
+        <div class="grid">
+          <article class="card">
+            <h3>Smart Tab Lifecycle</h3>
+            <p>
+              Lazy session restore and automatic suspension of idle background tabs keep memory and
+              CPU usage low, while sparing active and audio-playing tabs.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Bookmarks &amp; History</h3>
+            <p>
+              Organize sites in folders, search instantly, and clear browsing history by time
+              period—stored locally in WAL-mode SQLite.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Built-in Download Manager</h3>
+            <p>
+              Track concurrent downloads with pause, resume, cancel, file/folder shortcuts, and
+              persistent download history.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Custom Search &amp; Themes</h3>
+            <p>
+              Switch between Light, Dark, and System themes, configure search engines with live
+              suggestions, and tune default zoom and fonts.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="security" class="container grid-section">
+        <h2>Privacy &amp; security by default</h2>
+        <div class="grid">
+          <article class="card">
+            <h3>Sandboxed Renderers</h3>
+            <p>
+              Every tab runs with <code>contextIsolation</code>, Chromium sandboxing, strict IPC
+              sender verification, and disabled <code>&lt;webview&gt;</code> attachment.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Ad &amp; Tracker Blocking</h3>
+            <p>
+              Built-in filter rules and customizable filter lists block trackers before requests
+              leave your device, with per-site allowlist controls.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Private Windows</h3>
+            <p>
+              Open isolated private windows (<code>Ctrl+Shift+N</code>) that keep history,
+              downloads, cookies, and site permissions strictly in memory.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Crash Recovery</h3>
+            <p>
+              Renderer process monitoring detects crashed tabs and recovers cleanly on reload
+              without bringing down the browser.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="downloads" class="container downloads-section">
+        <h2>Download Labha Browser 1.0</h2>
+        <div class="download-cards">
+          <div class="card">
+            <h3>Windows (x64)</h3>
+            <p>Windows 10 / 11 NSIS installer with Start Menu &amp; Desktop shortcuts.</p>
+            <code>Labha-Browser-Setup-1.0.0.exe</code>
+          </div>
+          <div class="card">
+            <h3>Linux (x64)</h3>
+            <p>Portable AppImage and native Ubuntu/Debian <code>.deb</code> package.</p>
+            <code>Labha-Browser-1.0.0-x64.AppImage / .deb</code>
+          </div>
+          <div class="card">
+            <h3>macOS (Universal / arm64 &amp; x64)</h3>
+            <p>Hardened Runtime disk image and archive for Apple Silicon &amp; Intel.</p>
+            <code>Labha-Browser-1.0.0-arm64.dmg</code>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer container">
+      <span>Labha Browser v1.0.0</span>
+      <div class="footer-links">
+        <a href="../docs/INSTALLATION.md">Installation</a>
+        <a href="../SECURITY.md">Security</a>
+        <a href="https://github.com/dar2006sh8an13/labha-bowser/issues">Report an Issue</a>
+      </div>
+    </footer>
+  </body>
+</html>

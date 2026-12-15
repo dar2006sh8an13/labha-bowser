@@ -190,6 +190,8 @@ button { color: inherit; }
 }
 
 .tab.active { background: var(--field); color: var(--text-strong); }
+.tab.suspended { opacity: .68; }
+.tab.suspended:hover { opacity: .9; }
 .tab.active::after { position: absolute; right: 12px; bottom: -1px; left: 12px; height: 2px; background: var(--accent); content: ""; border-radius: 2px; }
 .tab-favicon { flex: 0 0 auto; color: var(--muted); }
 .tab.active .tab-favicon { color: var(--accent); }

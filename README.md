@@ -23,7 +23,19 @@ The development command bundles the Electron main and preload processes, starts 
 | `npm run dev` | Start the development server and launch Labha Browser |
 | `npm run build` | Build the Electron processes and production renderer |
 | `npm start` | Open the production build |
-| `npm test` | Run navigation and URL-safety tests |
+| `npm test` | Run the test suite |
+| `npm run qa` | Run typecheck, full test suite, and production build |
+| `npm run dist:win` | Build the Windows NSIS installer and unpacked package |
+| `npm run dist:linux` | Build Linux AppImage and `.deb` packages |
+| `npm run dist:mac` | Build macOS `.dmg` and `.zip` packages |
+
+## Documentation & Release
+
+- [Installation Guide (Windows, Linux, macOS)](docs/INSTALLATION.md)
+- [Release Notes (v1.0.0)](RELEASE_NOTES.md)
+- [Maintenance & Versioning Guide](docs/MAINTENANCE.md)
+- [Security Policy](SECURITY.md)
+- [Official Website](website/index.html)
 
 ## Browser controls
 

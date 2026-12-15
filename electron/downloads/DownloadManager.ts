@@ -5,9 +5,13 @@ import { app, shell, type DownloadItem, type Session } from "electron";
 import type { DownloadRecord, DownloadStatus, HistoryClearPeriod } from "../shared";
 import type { DownloadStore } from "../storage/BrowserDatabase";
 
+const PROGRESS_THROTTLE_MS = 250;
+
 interface ActiveDownload {
   item: DownloadItem;
   record: DownloadRecord;
+  lastProgressEmitAt: number;
+  pendingFlush: NodeJS.Timeout | null;
 }
 
 function createUniqueSavePath(directory: string, filename: string): string {
@@ -113,6 +117,10 @@ export class DownloadManager {
   remove(id: string): void {
     const entry = this.active.get(id);
     if (entry) {
+      if (entry.pendingFlush) {
+        clearTimeout(entry.pendingFlush);
+        entry.pendingFlush = null;
+      }
       this.active.delete(id);
       entry.item.cancel();
     }
@@ -141,6 +149,7 @@ export class DownloadManager {
       this.willDownloadHandler,
     );
     for (const entry of this.active.values()) {
+      if (entry.pendingFlush) clearTimeout(entry.pendingFlush);
       entry.item.cancel();
     }
     this.active.clear();
@@ -165,7 +174,12 @@ export class DownloadManager {
       createdAt: Date.now(),
     };
 
-    const entry: ActiveDownload = { item, record };
+    const entry: ActiveDownload = {
+      item,
+      record,
+      lastProgressEmitAt: Date.now(),
+      pendingFlush: null,
+    };
     this.active.set(id, entry);
     this.database.saveDownload(record);
     this.emitChange();
@@ -173,20 +187,58 @@ export class DownloadManager {
     item.on("updated", (_event, state) => {
       if (!this.active.has(id)) return;
       if (state === "interrupted") {
+        if (entry.pendingFlush) {
+          clearTimeout(entry.pendingFlush);
+          entry.pendingFlush = null;
+        }
         const status: DownloadStatus = item.canResume() ? "paused" : "failed";
         this.syncActiveRecord(
           entry,
           status,
           status === "failed" ? "Download interrupted." : undefined,
         );
-      } else if (state === "progressing") {
-        this.syncActiveRecord(entry, item.isPaused() ? "paused" : "in_progress");
+        this.emitChange();
+        return;
       }
-      this.emitChange();
+      if (state === "progressing") {
+        const nextStatus: DownloadStatus = item.isPaused() ? "paused" : "in_progress";
+        if (nextStatus === "paused") {
+          if (entry.pendingFlush) {
+            clearTimeout(entry.pendingFlush);
+            entry.pendingFlush = null;
+          }
+          this.syncActiveRecord(entry, "paused");
+          this.emitChange();
+          return;
+        }
+        const now = Date.now();
+        if (now - entry.lastProgressEmitAt >= PROGRESS_THROTTLE_MS) {
+          if (entry.pendingFlush) {
+            clearTimeout(entry.pendingFlush);
+            entry.pendingFlush = null;
+          }
+          entry.lastProgressEmitAt = now;
+          this.syncActiveRecord(entry, "in_progress");
+          this.emitChange();
+        } else if (!entry.pendingFlush) {
+          const delay = PROGRESS_THROTTLE_MS - (now - entry.lastProgressEmitAt);
+          entry.pendingFlush = setTimeout(() => {
+            entry.pendingFlush = null;
+            if (!this.active.has(id)) return;
+            entry.lastProgressEmitAt = Date.now();
+            this.syncActiveRecord(entry, entry.item.isPaused() ? "paused" : "in_progress");
+            this.emitChange();
+          }, delay);
+        }
+      }
     });
 
     item.once("done", (_event, state) => {
       if (!this.active.has(id)) return;
+      if (entry.pendingFlush) {
+        clearTimeout(entry.pendingFlush);
+        entry.pendingFlush = null;
+      }
       this.active.delete(id);
       if (state === "completed") {
         entry.record.status = "completed";

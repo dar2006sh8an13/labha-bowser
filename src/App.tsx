@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -50,8 +50,11 @@ function displayAddress(url: string): string {
 
 export default function App() {
   const { tabs, activeTabId, setState } = useBrowserStore();
-  const desktopAvailable = typeof window.labha !== "undefined";
-  const activeTab = tabs.find((tab) => tab.id === activeTabId);
+  const desktopAvailable = typeof window !== "undefined" && typeof window.labha !== "undefined";
+  const activeTab = useMemo(
+    () => tabs.find((tab) => tab.id === activeTabId),
+    [activeTabId, tabs],
+  );
   const [address, setAddress] = useState("");
   const [error, setError] = useState("");
   const [activePanel, setActivePanel] = useState<SidePanel | null>(null);
@@ -127,7 +130,6 @@ export default function App() {
     void window.labha.getDownloads().then((records) => {
       if (mounted) setDownloads(records);
     });
-    void refreshBookmarks("");
     return () => {
       mounted = false;
       unsubscribeState();
@@ -232,9 +234,21 @@ export default function App() {
     addressRef.current?.select();
   }
 
-  const activeBookmark = activeTab?.url
-    ? barBookmarks.find((item) => item.url === activeTab.url)
-    : undefined;
+  const activeBookmark = useMemo(
+    () =>
+      activeTab?.url
+        ? barBookmarks.find((item) => item.url === activeTab.url)
+        : undefined,
+    [activeTab?.url, barBookmarks],
+  );
+  const hasActiveDownloads = useMemo(
+    () => downloads.some((item) => item.status === "in_progress"),
+    [downloads],
+  );
+  const rootBarBookmarks = useMemo(
+    () => barBookmarks.filter((item) => item.folderId === null),
+    [barBookmarks],
+  );
 
   async function toggleCurrentBookmark() {
     if (!desktopAvailable || !activeTab?.url) return;
@@ -286,10 +300,10 @@ export default function App() {
           <div className="tabs">
             {tabs.map((tab) => (
               <button
-                className={`tab${tab.id === activeTabId ? " active" : ""}`}
+                className={`tab${tab.id === activeTabId ? " active" : ""}${tab.isSuspended ? " suspended" : ""}`}
                 key={tab.id}
                 onClick={() => void window.labha.activateTab(tab.id)}
-                title={tab.title}
+                title={tab.isSuspended ? `${tab.title} (Suspended to save memory)` : tab.title}
                 aria-label={`Switch to ${tab.title}`}
               >
                 {tab.isLoading
@@ -450,7 +464,7 @@ export default function App() {
               title="Download manager"
             >
               <Download size={16} />
-              {downloads.some((item) => item.status === "in_progress") && (
+              {hasActiveDownloads && (
                 <span className="download-badge" aria-hidden="true" />
               )}
             </button>
@@ -497,9 +511,7 @@ export default function App() {
               <span>{folder.name}</span>
             </button>
           ))}
-          {barBookmarks
-            .filter((item) => item.folderId === null)
-            .map((item) => (
+          {rootBarBookmarks.map((item) => (
               <button
                 key={item.id}
                 type="button"

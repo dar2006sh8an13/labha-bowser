@@ -54,6 +54,12 @@ export class BrowserDatabase implements DownloadStore {
   constructor(filename: string) {
     this.db = new DatabaseSync(filename);
     this.db.exec("PRAGMA foreign_keys = ON;");
+    if (filename !== ":memory:") {
+      this.db.exec("PRAGMA journal_mode = WAL;");
+    }
+    this.db.exec("PRAGMA synchronous = NORMAL;");
+    this.db.exec("PRAGMA temp_store = MEMORY;");
+    this.db.exec("PRAGMA cache_size = -8000;");
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS bookmark_folders (
         id TEXT PRIMARY KEY,
@@ -77,6 +83,7 @@ export class BrowserDatabase implements DownloadStore {
       );
 
       CREATE INDEX IF NOT EXISTS idx_history_visited_at ON history(visited_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_bookmarks_folder_id ON bookmarks(folder_id);
 
       CREATE TABLE IF NOT EXISTS downloads (
         id TEXT PRIMARY KEY,
@@ -89,6 +96,8 @@ export class BrowserDatabase implements DownloadStore {
         error_message TEXT,
         created_at INTEGER NOT NULL
       );
+
+      CREATE INDEX IF NOT EXISTS idx_downloads_created_at ON downloads(created_at DESC);
 
       CREATE TABLE IF NOT EXISTS site_permissions (
         origin TEXT NOT NULL,

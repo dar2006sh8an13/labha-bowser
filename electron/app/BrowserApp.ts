@@ -85,7 +85,7 @@ export class BrowserApp {
   private privateProfile: BrowsingProfile | null = null;
   private privateGeneration = 0;
   private pendingBlocked = 0;
-  private readonly statsTimer: NodeJS.Timeout;
+  private statsTimer: NodeJS.Timeout | null = null;
   private readonly sessionFile: string;
 
   constructor(private readonly paths: BrowserAppPaths) {
@@ -122,7 +122,6 @@ export class BrowserApp {
     });
 
     this.normalProfile = this.createProfile(electronSession.defaultSession, false);
-    this.statsTimer = setInterval(() => this.flushStats(), 5000);
   }
 
   // ----- Windows -----------------------------------------------------------
@@ -403,7 +402,10 @@ export class BrowserApp {
   // ----- Lifecycle -------------------------------------------------------------
 
   shutdown(): void {
-    clearInterval(this.statsTimer);
+    if (this.statsTimer) {
+      clearTimeout(this.statsTimer);
+      this.statsTimer = null;
+    }
     this.flushStats();
     this.normalProfile.downloads.destroy();
     if (this.privateProfile) {
@@ -467,6 +469,12 @@ export class BrowserApp {
     window.webContents.on("will-navigate", (event) => event.preventDefault());
     window.webContents.on("will-redirect", (event) => event.preventDefault());
     window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    window.webContents.on("render-process-gone", (_event, details) => {
+      if (details.reason !== "clean-exit" && !window.isDestroyed()) {
+        console.error(`Browser UI renderer stopped (${details.reason}); reloading.`);
+        window.webContents.reload();
+      }
+    });
 
     const contentsId = window.webContents.id;
     const context: WindowContext = {
@@ -505,8 +513,16 @@ export class BrowserApp {
       void window.loadFile(this.paths.appIndex);
     }
     window.webContents.once("did-finish-load", () => {
-      if (urls.length === 0) context.tabs.createTab();
-      for (const url of urls) context.tabs.createTab(url);
+      if (urls.length === 0) {
+        context.tabs.createTab();
+        return;
+      }
+      urls.forEach((url, index) => {
+        context.tabs.createTab(url, {
+          activate: index === 0,
+          suspend: index > 0,
+        });
+      });
     });
     return context;
   }
@@ -528,13 +544,24 @@ export class BrowserApp {
 
   private recordBlocked(contents: WebContents, isPrivate: boolean): void {
     // Private browsing leaves no trace, including in the blocking statistics.
-    if (!isPrivate) this.pendingBlocked += 1;
+    if (!isPrivate) {
+      this.pendingBlocked += 1;
+      this.scheduleStatsFlush();
+    }
     for (const context of this.contexts.values()) {
       if (context.tabs.hasWebContents(contents)) {
         context.tabs.recordBlockedRequest(contents);
         return;
       }
     }
+  }
+
+  private scheduleStatsFlush(): void {
+    if (this.statsTimer) return;
+    this.statsTimer = setTimeout(() => {
+      this.statsTimer = null;
+      this.flushStats();
+    }, 5000);
   }
 
   private flushStats(): void {
