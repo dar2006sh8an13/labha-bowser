@@ -1,83 +1,107 @@
 # 🌐 Labha Browser
 
-### A Lightweight, Secure & Modern Desktop Web Browser
+### A Lightweight. Modern. Privacy-Focused Desktop Browser.
 
-**Labha Browser** is a lightweight desktop web browser built using **Electron, React, TypeScript, and Vite**. It provides a clean browsing experience with Chromium-powered website rendering, tab management, navigation controls, and a security-focused architecture.
+\<p align="center">   \<strong>Browse the web. Experience simplicity. Stay in control.\</strong> \</p>
 
-Designed for simplicity, performance, and privacy, Labha Browser aims to deliver an accessible browsing experience across Windows, Linux, and macOS.
+\<p align="center">   \<img src="[https://img.shields.io/badge/Version-1.0.0-2563EB?style=for-the-badge&logo=github](https://img.shields.io/badge/Version-1.0.0-2563EB?style=for-the-badge\&logo=github)" alt="Version 1.0.0"/>   \<img src="[https://img.shields.io/badge/Electron-Desktop-47848F?style=for-the-badge&logo=electron&logoColor=white](https://img.shields.io/badge/Electron-Desktop-47848F?style=for-the-badge\&logo=electron\&logoColor=white)" alt="Electron"/>   \<img src="[https://img.shields.io/badge/React-UI-61DAFB?style=for-the-badge&logo=react&logoColor=black](https://img.shields.io/badge/React-UI-61DAFB?style=for-the-badge\&logo=react\&logoColor=black)" alt="React"/>   \<img src="[https://img.shields.io/badge/TypeScript-Development-3178C6?style=for-the-badge&logo=typescript&logoColor=white](https://img.shields.io/badge/TypeScript-Development-3178C6?style=for-the-badge\&logo=typescript\&logoColor=white)" alt="TypeScript"/>   \<img src="[https://img.shields.io/badge/License-MIT-green?style=for-the-badge](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)" alt="License"/> \</p>
 
 ---
 
-## ✨ Features
+## ✨ About Labha Browser
+
+**Labha Browser** is a lightweight desktop web browser developed using Electron, React, TypeScript, and Vite.
+
+It provides a clean browsing experience with Chromium-powered website rendering, intuitive navigation, multiple tabs, and privacy-focused architecture.
+
+The application uses a secure communication bridge between the Electron main process and renderer through a context-isolated preload API.
+
+> 🚀 Our goal is to make everyday web browsing simple, fast, lightweight, and secure.
+
+---
+
+## 🎨 Features
+
+\<table> \<tr> \<td width="50%">
 
 ### 🌍 Web Browsing
-- Chromium-powered website rendering.
-- Multi-tab browsing.
-- New tabs open Google by default.
-- Smart address bar with search support.
-- Automatic HTTPS for bare domains.
-- Search queries handled through the default search engine.
-- Website loading indicators.
-- In-browser error pages for failed navigation.
 
-### 🧭 Navigation Controls
-- Back and forward navigation.
-- Reload current website.
-- Open and close tabs.
-- Automatically open new-window links in browser tabs.
-- Keyboard shortcuts for faster navigation.
+- Chromium-powered website rendering
+- Fast website navigation
+- Address bar and search
+- HTTPS-first domain navigation
+- Loading indicators
 
-### 🔐 Security Architecture
-- Context-isolated renderer process.
-- Disabled Node.js integration in the renderer.
-- Sandboxed browser configuration.
-- Narrowly scoped preload API.
-- Controlled communication between the renderer and Electron main process.
+\</td> \<td width="50%">
 
-### ⌨️ Keyboard Shortcuts
+### 📑 Tab Management
 
-| Shortcut | Action |
-|---|---|
-| `Ctrl + T` | Open a new tab |
-| `Ctrl + W` | Close current tab |
-| `Ctrl + L` | Focus address bar |
-| `Ctrl + R` | Reload current page |
+- Open multiple tabs
+- Create and close tabs
+- New tab opens Google
+- New-window links open in tabs
+- Keyboard shortcuts
+
+\</td> \</tr> \<tr> \<td width="50%">
+
+### 🔒 Security Architecture
+
+- Context isolation
+- Narrowly scoped preload API
+- Secure IPC communication
+- Main-process security controls
+
+\</td> \<td width="50%">
+
+### ⚡ Developer Experience
+
+- Electron application
+- React-based interface
+- TypeScript codebase
+- Vite development server
+- Automated testing and builds
+
+\</td>
+\</tr>
+\</table>
 
 ---
 
 ## 🛠️ Technology Stack
 
-| Technology | Purpose |
-|---|---|
-| Electron | Desktop application framework |
-| Chromium | Website rendering engine |
-| React | User interface |
-| TypeScript | Type-safe development |
-| Vite | Development and build tooling |
-| Node.js | JavaScript runtime |
-| npm | Package management |
+| Technology | Purpose                       |
+| ---------- | ----------------------------- |
+| Electron   | Desktop application framework |
+| Chromium   | Website rendering engine      |
+| React.js   | User interface                |
+| TypeScript | Type-safe development         |
+| Vite       | Development and build tooling |
+| Node.js    | Development runtime           |
+| npm        | Package management            |
 
 ---
 
-## 📋 System Requirements
+## 🖥️ Supported Platforms
 
-Before installing Labha Browser, ensure that you have:
+| Platform | Package        |
+| -------- | -------------- |
+| Windows  | NSIS Installer |
+| Linux    | AppImage / DEB |
+| macOS    | DMG / ZIP      |
 
-- Node.js **22.12 or newer**
+*Platform packages should be considered supported only after successful builds and device testing.*
+
+---
+
+## 📦 Installation & Setup
+
+### Prerequisites
+
+Install the following before starting:
+
+- Node.js 22.12 or newer
 - npm
-- Git (recommended)
-
-Check your installed versions:
-
-```bash
-node --version
-npm --version
-git --version
-```
-
----
-
-## 🚀 Installation & Setup
+- Git
 
 ### 1. Clone the Repository
 
@@ -97,28 +121,39 @@ cd labha-bowser
 npm install
 ```
 
-### 4. Start Development
+### 4. Start Labha Browser
 
 ```bash
 npm run dev
 ```
 
-Labha Browser will launch in development mode.
+Your Labha Browser desktop application should launch.
 
 ---
 
 ## ⚙️ Available Commands
 
-| Command | Description |
-|---|---|
-| `npm run dev` | Start development server and launch the desktop browser |
-| `npm run build` | Build Electron processes and production renderer |
-| `npm start` | Launch the production build |
-| `npm test` | Run the test suite |
-| `npm run qa` | Run type checking, tests, and production build |
-| `npm run dist:win` | Generate Windows NSIS installer and unpacked package |
-| `npm run dist:linux` | Generate Linux AppImage and DEB packages |
-| `npm run dist:mac` | Generate macOS DMG and ZIP packages |
+| Command              | Description                                |
+| -------------------- | ------------------------------------------ |
+| `npm run dev`        | Start development mode                     |
+| `npm run build`      | Build the application                      |
+| `npm start`          | Launch production build                    |
+| `npm test`           | Run automated tests                        |
+| `npm run qa`         | Run typecheck, tests, and production build |
+| `npm run dist:win`   | Generate Windows installer                 |
+| `npm run dist:linux` | Generate Linux packages                    |
+| `npm run dist:mac`   | Generate macOS packages                    |
+
+---
+
+## ⌨️ Keyboard Shortcuts
+
+| Shortcut   | Action              |
+| ---------- | ------------------- |
+| `Ctrl + T` | Open a new tab      |
+| `Ctrl + W` | Close current tab   |
+| `Ctrl + L` | Focus address bar   |
+| `Ctrl + R` | Reload current page |
 
 ---
 
@@ -129,27 +164,19 @@ labha-bowser/
 │
 ├── electron/
 │   ├── browser/
-│   │   └── Chromium-backed tab management
+│   │   └── Tab management
 │   │
 │   ├── security/
 │   │   └── Main-process IPC registration
 │   │
 │   ├── main.ts
-│   │   └── Electron main process
-│   │
 │   ├── navigation.ts
-│   │   └── Address and search resolution
-│   │
 │   ├── preload.ts
-│   │   └── Secure renderer bridge
-│   │
 │   └── shared.ts
-│       └── Shared IPC types
 │
 ├── src/
 │   ├── components/
 │   ├── styles/
-│   ├── store/
 │   └── App.tsx
 │
 ├── docs/
@@ -159,145 +186,99 @@ labha-bowser/
 ├── website/
 │   └── index.html
 │
-├── .github/
-│   └── workflows/
-│
-├── SECURITY.md
-├── RELEASE_NOTES.md
+├── tests/
 ├── package.json
 ├── package-lock.json
-└── README.md
+├── vite.config.mts
+├── SECURITY.md
+└── RELEASE_NOTES.md
 ```
 
 ---
 
-## 🧪 Testing & Quality Assurance
+## 🔐 Security & Privacy
 
-Run the complete quality assurance process:
+Labha Browser follows a security-conscious Electron architecture:
 
-```bash
-npm run qa
-```
+- Context-isolated renderer.
+- Node.js integration disabled in the renderer.
+- Narrowly scoped preload communication.
+- Main-process-controlled IPC operations.
 
-This command runs:
-
-1. TypeScript type checking.
-2. Automated test suite.
-3. Production build.
-
-Run individual tests:
-
-```bash
-npm test
-```
-
-**Note:** Successful execution of these commands is required before declaring a release ready.
-
----
-
-## 📦 Building Installers
-
-Labha Browser supports platform-specific packaging configurations.
-
-| Platform | Output |
-|---|---|
-| Windows | NSIS installer |
-| Linux | AppImage and DEB |
-| macOS | DMG and ZIP |
-
-Build for Windows:
-
-```bash
-npm run dist:win
-```
-
-Build for Linux:
-
-```bash
-npm run dist:linux
-```
-
-Build for macOS:
-
-```bash
-npm run dist:mac
-```
-
-Platform-specific builds should be tested on their target operating systems before distribution.
+Security features are subject to ongoing testing and review. These design measures should not be interpreted as a completed independent security audit.
 
 ---
 
 ## 📚 Documentation
 
-- [Installation Guide](docs/INSTALLATION.md)
-- [Release Notes](RELEASE_NOTES.md)
-- [Maintenance & Versioning Guide](docs/MAINTENANCE.md)
-- [Security Policy](SECURITY.md)
-- [Official Website](website/index.html)
+| Resource           | Description                         |
+| ------------------ | ----------------------------------- |
+| Installation Guide | Setup for Windows, Linux, and macOS |
+| Release Notes      | Version information                 |
+| Maintenance Guide  | Maintenance and versioning          |
+| Security Policy    | Security reporting guidelines       |
 
 ---
 
-## 🔒 Privacy & Security
+## 👨‍💻 Project Developers
 
-Labha Browser follows a security-focused Electron architecture.
+\<table>
+\<tr>
+\<td align="center" width="50%">
+\<strong>Darshan PL\</strong>\<br/>
+Project Developer\<br/>
+Product Development & Architecture
+\</td>
+\<td align="center" width="50%">
+\<strong>Naqeeb\</strong>\<br/>
+Project Developer\<br/>
+Software Development & Implementation
+\</td>
+\</tr>
+\</table>
 
-- Isolated renderer and main processes.
-- Restricted renderer access to Node.js APIs.
-- Sandboxed browser configuration.
-- Controlled IPC communication through preload.
-- Local browser data management.
-
-For security-related concerns, please follow the reporting instructions in [SECURITY.md](SECURITY.md).
+**Project:** Labha Browser
+**Version:** 1.0.0
+**Category:** Desktop Web Browser
 
 ---
 
-## 🗺️ Development Roadmap
+## 🚀 Project Roadmap
 
 - [x] Electron desktop foundation
 - [x] Chromium-backed browsing
 - [x] Tab and navigation management
 - [x] Secure preload architecture
-- [ ] Final quality assurance
-- [ ] Cross-platform installer validation
+- [ ] Complete quality assurance
+- [ ] Cross-platform release validation
 - [ ] Production release
+- [ ] Future Android application
 
 ---
 
-## 🤝 Contributing
+## 🤝 Contributions
 
-Contributions, suggestions, and bug reports are welcome.
+Contributions, bug reports, suggestions, and improvements are welcome.
 
 1. Fork the repository.
 2. Create a feature branch.
-3. Make your changes.
-4. Run the test suite.
-5. Submit a pull request.
-
-Please follow the existing code structure and security practices.
+3. Implement your changes.
+4. Test your changes.
+5. Submit a Pull Request.
 
 ---
 
-## 📄 License
+## 📬 Project Repository
 
-Please refer to the repository's license file for licensing and distribution terms.
+\<p align="center">
+&#x20; \<a href="[https://github.com/dar2006sh8an13/labha-bowser](https://github.com/dar2006sh8an13/labha-bowser)">
+&#x20;   \<img src="[https://img.shields.io/badge/GitHub-Labha%20Browser-181717?style=for-the-badge&logo=github](https://img.shields.io/badge/GitHub-Labha%20Browser-181717?style=for-the-badge\&logo=github)" alt="GitHub Repository"/>
+&#x20; \</a>
+\</p>
 
----
-
-## 👨‍💻 Project
-
-**Labha Browser**
-
-Built with Electron, React, TypeScript, and Chromium.
-
-**GitHub Repository:**  
-https://github.com/dar2006sh8an13/labha-bowser
-
----
-
-<p align="center">
-
-**LABHA BROWSER**
-
-*Simple. Lightweight. Secure.*
-
-</p>
+\<p align="center">
+&#x20; \<strong>LABHA BROWSER\</strong>\<br/>
+&#x20; Built with ❤️ by Darshan PL & Naqeeb.
+&#x20; \<br/>\<br/>
+&#x20; \<em>Simple Browsing. Better Experience.\</em>
+\</p>
