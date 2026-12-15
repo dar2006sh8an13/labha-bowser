@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   createNavigationErrorPage,
+  extractUrlsFromArgv,
+  isAddressInput,
   isWebUrl,
   resolveNavigationInput,
+  upgradeToHttps,
 } from "../electron/navigation";
 
 describe("resolveNavigationInput", () => {
@@ -57,5 +60,44 @@ describe("createNavigationErrorPage", () => {
     expect(html).toContain("&lt;script&gt;");
     expect(html).not.toContain("<script>");
     expect(html).toContain("This site can’t be reached");
+  });
+});
+
+
+describe("search engine selection", () => {
+  it("searches with the supplied engine and never the default", () => {
+    const bing = (query: string) => `https://www.bing.com/search?q=${encodeURIComponent(query)}`;
+    expect(resolveNavigationInput("labha browser", bing)).toBe("https://www.bing.com/search?q=labha%20browser");
+    expect(resolveNavigationInput("example.com", bing)).toBe("https://example.com/");
+  });
+
+  it("tells addresses from search terms", () => {
+    expect(isAddressInput("example.com")).toBe(true);
+    expect(isAddressInput("https://example.com/a")).toBe(true);
+    expect(isAddressInput("how to cook rice")).toBe(false);
+    expect(isAddressInput("javascript:alert(1)")).toBe(false);
+  });
+});
+
+describe("upgradeToHttps", () => {
+  it("upgrades public HTTP addresses", () => {
+    expect(upgradeToHttps("http://example.com/a?b=1")).toBe("https://example.com/a?b=1");
+    expect(upgradeToHttps("http://example.com:80/")).toBe("https://example.com/");
+  });
+
+  it("leaves HTTPS, loopback and private-network addresses alone", () => {
+    expect(upgradeToHttps("https://example.com/")).toBeNull();
+    expect(upgradeToHttps("http://localhost:3000/")).toBeNull();
+    expect(upgradeToHttps("http://127.0.0.1/")).toBeNull();
+    expect(upgradeToHttps("http://192.168.1.1/")).toBeNull();
+    expect(upgradeToHttps("http://router/")).toBeNull();
+  });
+});
+
+describe("extractUrlsFromArgv", () => {
+  it("keeps only web URLs from the command line", () => {
+    expect(extractUrlsFromArgv(["/usr/bin/electron", ".", "--flag", "https://example.com", "file:///etc/passwd"])).toEqual([
+      "https://example.com/",
+    ]);
   });
 });

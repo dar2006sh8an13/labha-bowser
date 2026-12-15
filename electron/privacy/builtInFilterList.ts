@@ -1,0 +1,113 @@
+/**
+ * A small built-in list of well-known advertising and tracking domains. It
+ * protects users before any maintained list has been downloaded and keeps
+ * working if downloads fail. The maintained lists (EasyList, EasyPrivacy,
+ * Peter Lowe's list) are much larger and are added when the user updates them
+ * from Settings.
+ */
+export const BUILT_IN_FILTER_LIST = `[Adblock Plus 2.0]
+! Title: Labha built-in protection
+! Advertising
+||doubleclick.net^
+||googlesyndication.com^
+||googleadservices.com^
+||adservice.google.com^
+||pagead2.googlesyndication.com^
+||adnxs.com^
+||adsrvr.org^
+||advertising.com^
+||amazon-adsystem.com^
+||adform.net^
+||admob.com^
+||adroll.com^
+||criteo.com^
+||criteo.net^
+||outbrain.com^
+||taboola.com^
+||pubmatic.com^
+||rubiconproject.com^
+||openx.net^
+||casalemedia.com^
+||smartadserver.com^
+||moatads.com^
+||media.net^
+||yieldmo.com^
+||sharethrough.com^
+||33across.com^
+||adcolony.com^
+||applovin.com^
+||unityads.unity3d.com^
+||ads.yahoo.com^
+||ads.linkedin.com^
+||ads-twitter.com^
+||static.ads-twitter.com^
+||ads.pinterest.com^
+||ads.tiktok.com^
+||serving-sys.com^
+||popads.net^
+||propellerads.com^
+||revcontent.com^
+||mgid.com^
+||zedo.com^
+||bidswitch.net^
+||indexww.com^
+||contextweb.com^
+||lijit.com^
+||teads.tv^
+||spotxchange.com^
+||springserve.com^
+||adsafeprotected.com^
+||doubleverify.com^
+! Tracking and analytics
+||google-analytics.com^
+||analytics.google.com^
+||googletagmanager.com^$third-party
+||scorecardresearch.com^
+||quantserve.com^
+||hotjar.com^
+||hotjar.io^
+||mixpanel.com^
+||segment.io^
+||api.segment.io^
+||amplitude.com^$third-party
+||fullstory.com^
+||mouseflow.com^
+||crazyegg.com^
+||clarity.ms^
+||newrelic.com^$third-party
+||nr-data.net^
+||chartbeat.com^
+||chartbeat.net^
+||parsely.com^$third-party
+||bluekai.com^
+||krxd.net^
+||demdex.net^
+||omtrdc.net^
+||everesttech.net^
+||rlcdn.com^
+||agkn.com^
+||exelator.com^
+||mathtag.com^
+||tapad.com^
+||adsymptotic.com^
+||bounceexchange.com^
+||connect.facebook.net^
+||pixel.facebook.com^
+||analytics.tiktok.com^
+||bat.bing.com^
+||px.ads.linkedin.com^
+||snap.licdn.com^
+||ct.pinterest.com^
+||sc-static.net^
+||tr.snapchat.com^
+||branch.io^$third-party
+||app-measurement.com^
+||adjust.com^$third-party
+||appsflyer.com^$third-party
+||kochava.com^
+||optimizely.com^$third-party
+||mc.yandex.ru^
+||top-fwz1.mail.ru^
+||hm.baidu.com^
+||cnzz.com^
+`;

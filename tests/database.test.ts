@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { BrowserDatabase } from "../electron/storage/BrowserDatabase";
+import { BrowserDatabase, MemoryDownloadStore } from "../electron/storage/BrowserDatabase";
 
 describe("BrowserDatabase", () => {
   let db: BrowserDatabase;
@@ -131,4 +131,73 @@ describe("BrowserDatabase", () => {
       expect(db.getDownloads()).toHaveLength(0);
     });
   });
+
+  describe("site permissions", () => {
+    it("stores, updates and resets per-site decisions", () => {
+      db.setSitePermission("https://meet.example.com", "camera", "allow", 1000);
+      db.setSitePermission("https://meet.example.com", "microphone", "block", 1000);
+      expect(db.getSitePermission("https://meet.example.com", "camera")).toBe("allow");
+      db.setSitePermission("https://meet.example.com", "camera", "block", 2000);
+      expect(db.getSitePermission("https://meet.example.com", "camera")).toBe("block");
+      expect(db.getSitePermissions()).toHaveLength(2);
+      db.setSitePermission("https://meet.example.com", "camera", "default");
+      expect(db.getSitePermission("https://meet.example.com", "camera")).toBeNull();
+      db.clearSitePermissions();
+      expect(db.getSitePermissions()).toHaveLength(0);
+    });
+  });
+
+  describe("statistics", () => {
+    it("accumulates counters", () => {
+      expect(db.getStat("blockedRequests")).toBe(0);
+      db.incrementStat("blockedRequests", 5);
+      db.incrementStat("blockedRequests", 3);
+      db.incrementStat("blockedRequests", 0);
+      expect(db.getStat("blockedRequests")).toBe(8);
+    });
+  });
+
+  describe("clearing download history", () => {
+    const base = {
+      url: "https://example.com/f",
+      savePath: "/tmp/f",
+      totalBytes: 1,
+      receivedBytes: 1,
+      canPause: false,
+      canResume: false,
+    };
+
+    it("removes finished records in the period but keeps active downloads", () => {
+      const now = 10_000_000;
+      db.saveDownload({ ...base, id: "old", filename: "old", status: "completed", createdAt: now - 3 * 86_400_000 });
+      db.saveDownload({ ...base, id: "recent", filename: "recent", status: "failed", createdAt: now - 1000 });
+      db.saveDownload({ ...base, id: "active", filename: "active", status: "in_progress", createdAt: now - 1000 });
+      db.clearDownloads("day", now);
+      expect(db.getDownloads().map((d) => d.id).sort()).toEqual(["active", "old"]);
+      db.clearDownloads("all", now);
+      expect(db.getDownloads().map((d) => d.id)).toEqual(["active"]);
+    });
+  });
 });
+
+describe("MemoryDownloadStore", () => {
+  it("keeps private download records in memory only", () => {
+    const store = new MemoryDownloadStore();
+    store.saveDownload({
+      id: "p1",
+      filename: "private.pdf",
+      url: "https://example.com/private.pdf",
+      savePath: "/tmp/private.pdf",
+      totalBytes: 1,
+      receivedBytes: 1,
+      status: "completed",
+      canPause: false,
+      canResume: false,
+      createdAt: 1,
+    });
+    expect(store.getDownloads()).toHaveLength(1);
+    store.clear();
+    expect(store.getDownloads()).toHaveLength(0);
+  });
+});
+

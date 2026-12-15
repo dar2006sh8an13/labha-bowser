@@ -4,34 +4,93 @@ import {
   type BrowserWindow,
   type Event as ElectronEvent,
   type Input,
+  type Session,
+  type WebContents,
 } from "electron";
-import type { BrowserBounds, BrowserState, BrowserTab } from "../shared";
+import type { BrowserBounds, BrowserSettings, BrowserState, BrowserTab } from "../shared";
 import {
   createNavigationErrorPage,
   isWebUrl,
   resolveNavigationInput,
 } from "../navigation";
+import { buildSearchUrl, findSearchEngine } from "../search/searchEngines";
+import { FONT_SIZES, ZOOM_LEVELS } from "../settings/settings";
 import type { BrowserDatabase } from "../storage/BrowserDatabase";
+
+export interface BrowserTabsOptions {
+  window: BrowserWindow;
+  session: Session;
+  isPrivate: boolean;
+  onChange: (state: BrowserState) => void;
+  getSettings: () => Readonly<BrowserSettings>;
+  /** History is recorded only for normal windows; private windows pass nothing. */
+  history?: BrowserDatabase;
+  onOpenPrivateWindow: () => void;
+  onOpenSettings: () => void;
+}
 
 interface ManagedTab {
   state: BrowserTab;
   view: WebContentsView;
   showingLoadErrorFor?: string;
+  /** Increases with every navigate() call so a superseded load cannot report its result. */
+  navigationToken: number;
 }
 
 export class BrowserTabs {
   private readonly tabs = new Map<string, ManagedTab>();
   private activeTabId = "";
   private contentBounds: BrowserBounds = { x: 0, y: 112, width: 0, height: 0 };
+  private contentVisible = true;
+  private pendingEmit: NodeJS.Timeout | null = null;
+  private readonly window: BrowserWindow;
+  private readonly onChange: (state: BrowserState) => void;
+  private readonly database?: BrowserDatabase;
 
-  constructor(
-    private readonly window: BrowserWindow,
-    private readonly onChange: (state: BrowserState) => void,
-    private readonly database?: BrowserDatabase,
-  ) {
+  constructor(private readonly options: BrowserTabsOptions) {
+    this.window = options.window;
+    this.onChange = options.onChange;
+    this.database = options.history;
     this.window.webContents.on("before-input-event", (event, input) => {
       this.handleShortcutInput(event, input);
     });
+  }
+
+  get isPrivate(): boolean {
+    return this.options.isPrivate;
+  }
+
+  hasWebContents(contents: WebContents): boolean {
+    for (const tab of this.tabs.values()) {
+      if (tab.view.webContents === contents) return true;
+    }
+    return false;
+  }
+
+  getTabInfo(id: string): { state: BrowserTab; contents: WebContents } | null {
+    const tab = this.tabs.get(id);
+    return tab ? { state: { ...tab.state }, contents: tab.view.webContents } : null;
+  }
+
+  /** URLs of open web pages, used to restore the session on the next start. */
+  getTabUrls(): string[] {
+    return [...this.tabs.values()].map(({ state }) => state.url).filter((url) => isWebUrl(url));
+  }
+
+  recordBlockedRequest(contents: WebContents): void {
+    for (const tab of this.tabs.values()) {
+      if (tab.view.webContents === contents) {
+        tab.state.blockedCount += 1;
+        this.scheduleEmit();
+        return;
+      }
+    }
+  }
+
+  /** Hides the active website while the browser shows a full-page view such as Settings. */
+  setContentVisible(visible: boolean): void {
+    this.contentVisible = visible;
+    this.tabs.get(this.activeTabId)?.view.setVisible(visible);
   }
 
   getState(): BrowserState {
@@ -41,14 +100,23 @@ export class BrowserTabs {
     };
   }
 
-  createTab(input = "https://www.google.com"): void {
+  createTab(input?: string): void {
+    const settings = this.options.getSettings();
     const id = randomUUID();
     const view = new WebContentsView({
       webPreferences: {
+        session: this.options.session,
         contextIsolation: true,
         nodeIntegration: false,
+        nodeIntegrationInSubFrames: false,
         sandbox: true,
         webSecurity: true,
+        allowRunningInsecureContent: false,
+        webviewTag: false,
+        navigateOnDragDrop: false,
+        safeDialogs: true,
+        defaultFontSize: FONT_SIZES[settings.fontSize],
+        zoomFactor: settings.defaultZoom / 100,
       },
     });
     const tab: ManagedTab = {
@@ -59,14 +127,19 @@ export class BrowserTabs {
         isLoading: false,
         canGoBack: false,
         canGoForward: false,
+        blockedCount: 0,
       },
       view,
+      navigationToken: 0,
     };
 
     this.tabs.set(id, tab);
     this.bindEvents(tab);
     this.activateTab(id);
-    void this.navigate(id, input);
+    view.setVisible(this.contentVisible);
+    void this.navigate(id, input ?? settings.homepage).catch((error: unknown) => {
+      console.error("Could not open the new tab", error);
+    });
   }
 
   activateTab(id: string): void {
@@ -78,6 +151,7 @@ export class BrowserTabs {
     this.activeTabId = id;
     this.window.contentView.addChildView(tab.view);
     tab.view.setBounds(this.contentBounds);
+    tab.view.setVisible(this.contentVisible);
     this.emitChange();
   }
 
@@ -107,7 +181,10 @@ export class BrowserTabs {
   async navigate(id: string, input: string): Promise<void> {
     const tab = this.tabs.get(id);
     if (!tab) return;
-    const url = resolveNavigationInput(input);
+    const settings = this.options.getSettings();
+    const engine = findSearchEngine(settings.searchEngineId, settings.customSearchEngines);
+    const url = resolveNavigationInput(input, (query) => buildSearchUrl(engine.searchUrl, query));
+    const token = ++tab.navigationToken;
     tab.showingLoadErrorFor = undefined;
     tab.state.url = url;
     tab.state.title = "Loading";
@@ -116,8 +193,10 @@ export class BrowserTabs {
     this.emitChange();
     try {
       await tab.view.webContents.loadURL(url);
-      this.syncTab(tab);
+      if (token === tab.navigationToken) this.syncTab(tab);
     } catch (reason) {
+      // A newer navigation has replaced this one; its outcome no longer matters.
+      if (token !== tab.navigationToken || tab.view.webContents.isDestroyed()) return;
       const code = (reason as { code?: string; errno?: number } | null)?.code;
       const message = reason instanceof Error ? reason.message : String(reason);
       if (code === "ERR_ABORTED" || message.includes("ERR_ABORTED")) {
@@ -184,10 +263,27 @@ export class BrowserTabs {
   }
 
   destroy(): void {
+    if (this.pendingEmit) clearTimeout(this.pendingEmit);
     for (const { view } of this.tabs.values()) {
-      view.webContents.close();
+      if (!view.webContents.isDestroyed()) view.webContents.close();
     }
     this.tabs.clear();
+  }
+
+  private zoom(direction: -1 | 0 | 1): void {
+    const tab = this.tabs.get(this.activeTabId);
+    if (!tab || tab.view.webContents.isDestroyed()) return;
+    const contents = tab.view.webContents;
+    if (direction === 0) {
+      contents.setZoomFactor(this.options.getSettings().defaultZoom / 100);
+      return;
+    }
+    const current = Math.round(contents.getZoomFactor() * 100);
+    const next =
+      direction > 0
+        ? ZOOM_LEVELS.find((level) => level > current)
+        : [...ZOOM_LEVELS].reverse().find((level) => level < current);
+    if (next) contents.setZoomFactor(next / 100);
   }
 
   private bindEvents(tab: ManagedTab): void {
@@ -214,11 +310,12 @@ export class BrowserTabs {
       }
       this.syncTab(tab);
     });
-    webContents.on("did-start-navigation", (_event, url, _isInPlace, isMainFrame) => {
+    webContents.on("did-start-navigation", (_event, url, isInPlace, isMainFrame) => {
       if (isMainFrame && isWebUrl(url)) {
         tab.showingLoadErrorFor = undefined;
         tab.state.url = url;
         tab.state.errorMessage = undefined;
+        if (!isInPlace) tab.state.blockedCount = 0;
       }
     });
     webContents.on(
@@ -258,6 +355,36 @@ export class BrowserTabs {
     const key = input.key.toLowerCase();
 
     if (hasCtrlOrMeta && !input.alt) {
+      if (key === "n" && input.shift) {
+        event.preventDefault();
+        this.options.onOpenPrivateWindow();
+        return;
+      }
+      if (input.key === "," && !input.shift) {
+        event.preventDefault();
+        this.options.onOpenSettings();
+        return;
+      }
+      if ((input.key === "=" || input.key === "+") && !input.shift) {
+        event.preventDefault();
+        this.zoom(1);
+        return;
+      }
+      if (input.key === "+" && input.shift) {
+        event.preventDefault();
+        this.zoom(1);
+        return;
+      }
+      if (input.key === "-" && !input.shift) {
+        event.preventDefault();
+        this.zoom(-1);
+        return;
+      }
+      if (input.key === "0" && !input.shift) {
+        event.preventDefault();
+        this.zoom(0);
+        return;
+      }
       if (key === "t" && !input.shift) {
         event.preventDefault();
         this.createTab();
@@ -331,6 +458,15 @@ export class BrowserTabs {
       .catch((error: unknown) => {
         console.error("Failed to display the navigation error page", error);
       });
+  }
+
+  /** Coalesces frequent updates, such as blocked-request counts, into one message. */
+  private scheduleEmit(): void {
+    if (this.pendingEmit) return;
+    this.pendingEmit = setTimeout(() => {
+      this.pendingEmit = null;
+      this.emitChange();
+    }, 250);
   }
 
   private emitChange(): void {

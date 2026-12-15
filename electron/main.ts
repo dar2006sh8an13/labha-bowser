@@ -1,55 +1,58 @@
-import { app, BrowserWindow } from "electron";
 import path from "node:path";
+import { app, BrowserWindow } from "electron";
+import { BrowserApp } from "./app/BrowserApp";
+import { extractUrlsFromArgv } from "./navigation";
+import { applyAppHardening } from "./security/hardening";
 import { registerBrowserIpc, unregisterBrowserIpc } from "./security/ipc";
-import { BrowserDatabase } from "./storage/BrowserDatabase";
 
 const currentDirectory = __dirname;
 
-function createWindow(): void {
-  const window = new BrowserWindow({
-    width: 1280,
-    height: 820,
-    minWidth: 720,
-    minHeight: 480,
-    backgroundColor: "#101311",
-    title: "Labha Browser",
-    autoHideMenuBar: true,
-    webPreferences: {
+// Every renderer runs in Chromium's sandbox, including any created indirectly.
+app.enableSandbox();
+applyAppHardening();
+
+let browser: BrowserApp | null = null;
+const pendingUrls: string[] = [];
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  // When Labha is the default browser, links opened from other apps arrive here.
+  app.on("second-instance", (_event, argv) => {
+    const urls = extractUrlsFromArgv(argv);
+    if (browser) browser.openNormalWindow(urls);
+    else pendingUrls.push(...urls);
+  });
+
+  app.on("open-url", (event, url) => {
+    event.preventDefault();
+    const urls = extractUrlsFromArgv([url]);
+    if (browser) browser.openNormalWindow(urls);
+    else pendingUrls.push(...urls);
+  });
+
+  app.whenReady().then(() => {
+    browser = new BrowserApp({
+      userData: app.getPath("userData"),
       preload: path.join(currentDirectory, "preload.js"),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-    },
+      appIndex: path.join(currentDirectory, "..", "dist", "index.html"),
+      devServerUrl: process.env.VITE_DEV_SERVER_URL,
+    });
+    registerBrowserIpc(browser);
+    browser.openNormalWindow([...extractUrlsFromArgv(process.argv), ...pendingUrls.splice(0)]);
+
+    app.on("activate", () => {
+      if (BrowserWindow.getAllWindows().length === 0) browser?.openNormalWindow();
+    });
   });
 
-  const database = new BrowserDatabase(
-    path.join(app.getPath("userData"), "labha-browser.sqlite"),
-  );
-  const { tabs, downloads } = registerBrowserIpc(window, database);
-  window.on("closed", () => {
-    tabs.destroy();
-    downloads.destroy();
-    database.close();
+  app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") app.quit();
+  });
+
+  app.on("will-quit", () => {
     unregisterBrowserIpc();
+    browser?.shutdown();
+    browser = null;
   });
-
-  const devServerUrl = process.env.VITE_DEV_SERVER_URL;
-  if (devServerUrl) {
-    void window.loadURL(devServerUrl);
-  } else {
-    void window.loadFile(path.join(currentDirectory, "..", "dist", "index.html"));
-  }
-
-  window.webContents.once("did-finish-load", () => tabs.createTab());
 }
-
-app.whenReady().then(() => {
-  createWindow();
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
-  });
-});
-
-app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
-});

@@ -1,125 +1,165 @@
-import { ipcMain, type BrowserWindow } from "electron";
-import type { BrowserBounds, HistoryClearPeriod } from "../shared";
-import { BrowserTabs } from "../browser/BrowserTabs";
-import { DownloadManager } from "../downloads/DownloadManager";
-import type { BrowserDatabase } from "../storage/BrowserDatabase";
+import { ipcMain, type IpcMainInvokeEvent } from "electron";
+import type { BrowserApp, WindowContext } from "../app/BrowserApp";
+import {
+  expectBookmarkInput,
+  expectBoolean,
+  expectBounds,
+  expectClearDataOptions,
+  expectId,
+  expectOneOf,
+  expectOptionalBoolean,
+  expectOptionalString,
+  expectOrigin,
+  expectSearchEngineInput,
+  expectSettingsPatch,
+  expectString,
+  HISTORY_PERIODS,
+  PERMISSION_NAMES,
+} from "./validate";
 
-export function registerBrowserIpc(
-  window: BrowserWindow,
-  database: BrowserDatabase,
-): { tabs: BrowserTabs; downloads: DownloadManager } {
-  const tabs = new BrowserTabs(
-    window,
-    (state) => {
-      if (!window.isDestroyed()) {
-        window.webContents.send("browser:state-changed", state);
+type Handler = (context: WindowContext, args: unknown[]) => unknown;
+
+const registeredChannels: string[] = [];
+const registeredListeners: string[] = [];
+
+/**
+ * Registers every IPC channel once for the whole app. Each request is checked
+ * twice: the sender must be the top frame of a Labha window showing the
+ * browser interface (BrowserApp.resolveSender), and every argument is
+ * validated before it reaches the main process.
+ */
+export function registerBrowserIpc(browser: BrowserApp): void {
+  const handle = (channel: string, handler: Handler) => {
+    registeredChannels.push(channel);
+    ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
+      const context = browser.resolveSender(event);
+      return handler(context, args);
+    });
+  };
+
+  // Tabs and navigation
+  handle("browser:get-state", (ctx) => ctx.tabs.getState());
+  handle("browser:create-tab", (ctx, [url]) => ctx.tabs.createTab(expectOptionalString(url, "url", 2048)));
+  handle("browser:close-tab", (ctx, [id]) => ctx.tabs.closeTab(expectId(id)));
+  handle("browser:activate-tab", (ctx, [id]) => ctx.tabs.activateTab(expectId(id)));
+  handle("browser:navigate", (ctx, [id, input]) => ctx.tabs.navigate(expectId(id), expectString(input, "address", 2048)));
+  handle("browser:go-back", (ctx, [id]) => ctx.tabs.goBack(expectId(id)));
+  handle("browser:go-forward", (ctx, [id]) => ctx.tabs.goForward(expectId(id)));
+  handle("browser:reload", (ctx, [id]) => ctx.tabs.reload(expectId(id)));
+  handle("browser:stop", (ctx, [id]) => ctx.tabs.stop(expectId(id)));
+  handle("browser:next-tab", (ctx, [reverse]) => ctx.tabs.nextTab(expectOptionalBoolean(reverse, "reverse")));
+  handle("browser:window-info", (ctx) => browser.getWindowInfo(ctx));
+  handle("browser:open-private-window", () => {
+    browser.openPrivateWindow();
+  });
+  handle("browser:open-settings", () => {
+    browser.openSettings();
+  });
+  handle("browser:suggestions", (ctx, [input]) => browser.getAddressSuggestions(ctx, expectString(input, "address", 500)));
+
+  const listen = (channel: string, listener: (context: WindowContext, args: unknown[]) => void) => {
+    registeredListeners.push(channel);
+    ipcMain.on(channel, (event, ...args: unknown[]) => {
+      try {
+        listener(browser.resolveSender(event), args);
+      } catch (error) {
+        console.warn(`Ignored invalid ${channel} message:`, error instanceof Error ? error.message : error);
       }
-    },
-    database,
+    });
+  };
+  listen("browser:set-content-bounds", (ctx, [bounds]) => ctx.tabs.setContentBounds(expectBounds(bounds)));
+  listen("browser:set-content-visible", (ctx, [visible]) => ctx.tabs.setContentVisible(expectBoolean(visible, "visible")));
+
+  // Bookmarks and history (history is shared read-only with private windows)
+  handle("bookmarks:list", (_ctx, [query]) => browser.database.getBookmarks(expectOptionalString(query, "query", 500)));
+  handle("bookmarks:add", (_ctx, [input]) => browser.database.addBookmark(expectBookmarkInput(input)));
+  handle("bookmarks:update", (_ctx, [id, input]) => browser.database.updateBookmark(expectId(id), expectBookmarkInput(input)));
+  handle("bookmarks:delete", (_ctx, [id]) => browser.database.deleteBookmark(expectId(id)));
+  handle("bookmarks:create-folder", (_ctx, [name]) => browser.database.createBookmarkFolder(expectString(name, "name", 200)));
+  handle("bookmarks:rename-folder", (_ctx, [id, name]) =>
+    browser.database.renameBookmarkFolder(expectId(id), expectString(name, "name", 200)),
   );
-  const downloads = new DownloadManager(window, database, (records) => {
-    if (!window.isDestroyed()) {
-      window.webContents.send("downloads:changed", records);
-    }
+  handle("bookmarks:delete-folder", (_ctx, [id]) => browser.database.deleteBookmarkFolder(expectId(id)));
+  handle("history:list", (ctx, [query]) =>
+    ctx.profile.isPrivate ? [] : browser.database.getHistory(expectOptionalString(query, "query", 500)),
+  );
+  handle("history:delete", (ctx, [id]) => {
+    requireNormalWindow(ctx);
+    return browser.database.deleteHistoryEntry(expectId(id));
+  });
+  handle("history:clear", (ctx, [period]) => {
+    requireNormalWindow(ctx);
+    return browser.database.clearHistory(expectOneOf(period, HISTORY_PERIODS, "period"));
   });
 
-  ipcMain.handle("browser:get-state", () => tabs.getState());
-  ipcMain.handle("browser:create-tab", (_event, url?: string) => tabs.createTab(url));
-  ipcMain.handle("browser:close-tab", (_event, id: string) => tabs.closeTab(id));
-  ipcMain.handle("browser:activate-tab", (_event, id: string) => tabs.activateTab(id));
-  ipcMain.handle("browser:navigate", (_event, id: string, input: string) =>
-    tabs.navigate(id, input),
-  );
-  ipcMain.handle("browser:go-back", (_event, id: string) => tabs.goBack(id));
-  ipcMain.handle("browser:go-forward", (_event, id: string) => tabs.goForward(id));
-  ipcMain.handle("browser:reload", (_event, id: string) => tabs.reload(id));
-  ipcMain.handle("browser:stop", (_event, id: string) => tabs.stop(id));
-  ipcMain.handle("browser:next-tab", (_event, reverse?: boolean) => tabs.nextTab(reverse));
-  ipcMain.on("browser:set-content-bounds", (_event, bounds: BrowserBounds) =>
-    tabs.setContentBounds(bounds),
-  );
+  // Downloads, routed to the window's own profile (normal or private)
+  handle("downloads:list", (ctx) => ctx.profile.downloads.getDownloads());
+  handle("downloads:pause", (ctx, [id]) => ctx.profile.downloads.pause(expectId(id)));
+  handle("downloads:resume", (ctx, [id]) => ctx.profile.downloads.resume(expectId(id)));
+  handle("downloads:cancel", (ctx, [id]) => ctx.profile.downloads.cancel(expectId(id)));
+  handle("downloads:open-file", (ctx, [id]) => ctx.profile.downloads.openFile(expectId(id)));
+  handle("downloads:open-folder", (ctx, [id]) => ctx.profile.downloads.openFolder(expectId(id)));
+  handle("downloads:remove", (ctx, [id]) => ctx.profile.downloads.remove(expectId(id)));
 
-  ipcMain.handle("bookmarks:list", (_event, query?: string) =>
-    database.getBookmarks(query),
-  );
-  ipcMain.handle(
-    "bookmarks:add",
-    (_event, input: { title: string; url: string; folderId?: string | null }) =>
-      database.addBookmark(input),
-  );
-  ipcMain.handle(
-    "bookmarks:update",
-    (
-      _event,
-      id: string,
-      input: { title: string; url: string; folderId?: string | null },
-    ) => database.updateBookmark(id, input),
-  );
-  ipcMain.handle("bookmarks:delete", (_event, id: string) =>
-    database.deleteBookmark(id),
-  );
-  ipcMain.handle("bookmarks:create-folder", (_event, name: string) =>
-    database.createBookmarkFolder(name),
-  );
-  ipcMain.handle("bookmarks:rename-folder", (_event, id: string, name: string) =>
-    database.renameBookmarkFolder(id, name),
-  );
-  ipcMain.handle("bookmarks:delete-folder", (_event, id: string) =>
-    database.deleteBookmarkFolder(id),
-  );
+  // Settings
+  handle("settings:get", () => browser.getSettingsSnapshot());
+  handle("settings:update", (_ctx, [patch]) => {
+    const validated = expectSettingsPatch(patch);
+    if ("downloadDirectory" in validated && validated.downloadDirectory !== "") {
+      throw new Error("Use the Choose folder button to change the download folder.");
+    }
+    browser.settings.update(validated);
+    return browser.getSettingsSnapshot();
+  });
+  handle("settings:reset", () => {
+    browser.settings.reset();
+    return browser.getSettingsSnapshot();
+  });
+  handle("settings:choose-download-folder", (ctx) => browser.chooseDownloadFolder(ctx));
+  handle("settings:add-search-engine", (_ctx, [input]) => {
+    browser.settings.addSearchEngine(expectSearchEngineInput(input));
+    return browser.getSettingsSnapshot();
+  });
+  handle("settings:remove-search-engine", (_ctx, [id]) => {
+    browser.settings.removeSearchEngine(expectId(id));
+    return browser.getSettingsSnapshot();
+  });
+  handle("settings:default-browser-status", () => browser.isDefaultBrowser());
+  handle("settings:set-default-browser", () => browser.setAsDefaultBrowser());
 
-  ipcMain.handle("history:list", (_event, query?: string) =>
-    database.getHistory(query),
+  // Privacy and protection
+  handle("blocker:status", () => browser.getBlockerStatus());
+  handle("blocker:update-lists", () => browser.updateFilterLists());
+  handle("blocker:set-allowlisted", (_ctx, [site, allowlisted]) => {
+    browser.settings.setSiteAllowlisted(expectString(site, "site", 300), expectBoolean(allowlisted, "allowlisted"));
+    return browser.getBlockerStatus();
+  });
+  handle("privacy:site-info", (ctx, [tabId]) => browser.getSiteProtection(ctx, expectId(tabId, "tabId")));
+  handle("permissions:list", () => browser.permissions.getSitePermissions());
+  handle("permissions:set", (ctx, [origin, permission, decision]) =>
+    browser.setSitePermission(
+      ctx,
+      expectOrigin(origin),
+      expectOneOf(permission, PERMISSION_NAMES, "permission"),
+      expectOneOf(decision, ["allow", "block", "default"] as const, "decision"),
+    ),
   );
-  ipcMain.handle("history:delete", (_event, id: string) =>
-    database.deleteHistoryEntry(id),
-  );
-  ipcMain.handle("history:clear", (_event, period: HistoryClearPeriod) =>
-    database.clearHistory(period),
-  );
+  handle("cookies:sites", (ctx) => browser.getCookieSites(ctx));
+  handle("cookies:delete-site", (ctx, [site]) => browser.deleteCookiesForSite(ctx, expectString(site, "site", 300)));
+  handle("privacy:clear-data", (ctx, [options]) => {
+    requireNormalWindow(ctx);
+    return browser.clearBrowsingData(expectClearDataOptions(options));
+  });
+}
 
-  ipcMain.handle("downloads:list", () => downloads.getDownloads());
-  ipcMain.handle("downloads:pause", (_event, id: string) => downloads.pause(id));
-  ipcMain.handle("downloads:resume", (_event, id: string) => downloads.resume(id));
-  ipcMain.handle("downloads:cancel", (_event, id: string) => downloads.cancel(id));
-  ipcMain.handle("downloads:open-file", (_event, id: string) =>
-    downloads.openFile(id),
-  );
-  ipcMain.handle("downloads:open-folder", (_event, id: string) =>
-    downloads.openFolder(id),
-  );
-  ipcMain.handle("downloads:remove", (_event, id: string) => downloads.remove(id));
-
-  return { tabs, downloads };
+/** Private windows must not read or change the normal profile's browsing data. */
+function requireNormalWindow(context: WindowContext): void {
+  if (context.profile.isPrivate) {
+    throw new Error("This action is not available in a private window.");
+  }
 }
 
 export function unregisterBrowserIpc(): void {
-  ipcMain.removeHandler("browser:get-state");
-  ipcMain.removeHandler("browser:create-tab");
-  ipcMain.removeHandler("browser:close-tab");
-  ipcMain.removeHandler("browser:activate-tab");
-  ipcMain.removeHandler("browser:navigate");
-  ipcMain.removeHandler("browser:go-back");
-  ipcMain.removeHandler("browser:go-forward");
-  ipcMain.removeHandler("browser:reload");
-  ipcMain.removeHandler("browser:stop");
-  ipcMain.removeHandler("browser:next-tab");
-  ipcMain.removeAllListeners("browser:set-content-bounds");
-  ipcMain.removeHandler("bookmarks:list");
-  ipcMain.removeHandler("bookmarks:add");
-  ipcMain.removeHandler("bookmarks:update");
-  ipcMain.removeHandler("bookmarks:delete");
-  ipcMain.removeHandler("bookmarks:create-folder");
-  ipcMain.removeHandler("bookmarks:rename-folder");
-  ipcMain.removeHandler("bookmarks:delete-folder");
-  ipcMain.removeHandler("history:list");
-  ipcMain.removeHandler("history:delete");
-  ipcMain.removeHandler("history:clear");
-  ipcMain.removeHandler("downloads:list");
-  ipcMain.removeHandler("downloads:pause");
-  ipcMain.removeHandler("downloads:resume");
-  ipcMain.removeHandler("downloads:cancel");
-  ipcMain.removeHandler("downloads:open-file");
-  ipcMain.removeHandler("downloads:open-folder");
-  ipcMain.removeHandler("downloads:remove");
+  for (const channel of registeredChannels.splice(0)) ipcMain.removeHandler(channel);
+  for (const channel of registeredListeners.splice(0)) ipcMain.removeAllListeners(channel);
 }

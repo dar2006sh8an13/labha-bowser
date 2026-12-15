@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { app, shell, type BrowserWindow, type DownloadItem } from "electron";
-import type { DownloadRecord, DownloadStatus } from "../shared";
-import type { BrowserDatabase } from "../storage/BrowserDatabase";
+import { app, shell, type DownloadItem, type Session } from "electron";
+import type { DownloadRecord, DownloadStatus, HistoryClearPeriod } from "../shared";
+import type { DownloadStore } from "../storage/BrowserDatabase";
 
 interface ActiveDownload {
   item: DownloadItem;
@@ -22,6 +22,22 @@ function createUniqueSavePath(directory: string, filename: string): string {
   return candidate;
 }
 
+function resolveDownloadDirectory(preferred: string): string {
+  if (preferred) {
+    try {
+      if (fs.statSync(preferred).isDirectory()) return preferred;
+    } catch {
+      // Fall back to the system folder when the chosen folder is missing.
+    }
+  }
+  return app.getPath("downloads");
+}
+
+/**
+ * Handles downloads for one browser session. The normal profile stores its
+ * records in the database; private windows use an in-memory store so private
+ * downloads never appear in the normal download history.
+ */
 export class DownloadManager {
   private readonly active = new Map<string, ActiveDownload>();
   private readonly willDownloadHandler: (
@@ -29,15 +45,22 @@ export class DownloadManager {
     item: DownloadItem,
   ) => void;
 
+  private destroyed = false;
+
   constructor(
-    private readonly window: BrowserWindow,
-    private readonly database: BrowserDatabase,
+    private readonly session: Session,
+    private readonly database: DownloadStore,
+    private readonly getPreferredDirectory: () => string,
     private readonly onChange: (downloads: DownloadRecord[]) => void,
   ) {
     this.willDownloadHandler = (_event, item) => {
       this.handleWillDownload(item);
     };
-    this.window.webContents.session.on("will-download", this.willDownloadHandler);
+    this.session.on("will-download", this.willDownloadHandler);
+  }
+
+  static resolveDirectory(preferred: string): string {
+    return resolveDownloadDirectory(preferred);
   }
 
   getDownloads(): DownloadRecord[] {
@@ -97,8 +120,23 @@ export class DownloadManager {
     this.emitChange();
   }
 
+  /** Removes finished download records from the list; downloaded files stay on disk. */
+  clearFinished(period: HistoryClearPeriod, now = Date.now()): void {
+    const cutoff =
+      period === "all"
+        ? 0
+        : now - { hour: 3_600_000, day: 86_400_000, week: 604_800_000 }[period];
+    for (const record of this.database.getDownloads()) {
+      if (!this.active.has(record.id) && record.createdAt >= cutoff) {
+        this.database.deleteDownload(record.id);
+      }
+    }
+    this.emitChange();
+  }
+
   destroy(): void {
-    this.window.webContents.session.removeListener(
+    this.destroyed = true;
+    this.session.removeListener(
       "will-download",
       this.willDownloadHandler,
     );
@@ -110,7 +148,7 @@ export class DownloadManager {
 
   private handleWillDownload(item: DownloadItem): void {
     const id = randomUUID();
-    const downloadsDir = app.getPath("downloads");
+    const downloadsDir = resolveDownloadDirectory(this.getPreferredDirectory());
     const savePath = createUniqueSavePath(downloadsDir, item.getFilename());
     item.setSavePath(savePath);
 
@@ -184,8 +222,6 @@ export class DownloadManager {
   }
 
   private emitChange(): void {
-    if (!this.window.isDestroyed()) {
-      this.onChange(this.getDownloads());
-    }
+    if (!this.destroyed) this.onChange(this.getDownloads());
   }
 }

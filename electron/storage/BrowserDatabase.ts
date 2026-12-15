@@ -8,9 +8,47 @@ import type {
   DownloadRecord,
   HistoryClearPeriod,
   HistoryEntry,
+  ManagedPermission,
+  SitePermission,
 } from "../shared";
 
-export class BrowserDatabase {
+const CLEAR_PERIODS: Record<Exclude<HistoryClearPeriod, "all">, number> = {
+  hour: 60 * 60 * 1000,
+  day: 24 * 60 * 60 * 1000,
+  week: 7 * 24 * 60 * 60 * 1000,
+};
+
+/** Storage for download records; private windows use an in-memory store instead of the database. */
+export interface DownloadStore {
+  saveDownload(record: DownloadRecord): void;
+  getDownloads(): DownloadRecord[];
+  deleteDownload(id: string): void;
+}
+
+/** Keeps private-window download records in memory only. */
+export class MemoryDownloadStore implements DownloadStore {
+  private readonly records = new Map<string, DownloadRecord>();
+
+  saveDownload(record: DownloadRecord): void {
+    this.records.set(record.id, { ...record });
+  }
+
+  getDownloads(): DownloadRecord[] {
+    return [...this.records.values()]
+      .map((record) => ({ ...record }))
+      .sort((a, b) => b.createdAt - a.createdAt);
+  }
+
+  deleteDownload(id: string): void {
+    this.records.delete(id);
+  }
+
+  clear(): void {
+    this.records.clear();
+  }
+}
+
+export class BrowserDatabase implements DownloadStore {
   private readonly db: DatabaseSync;
 
   constructor(filename: string) {
@@ -50,6 +88,19 @@ export class BrowserDatabase {
         status TEXT NOT NULL,
         error_message TEXT,
         created_at INTEGER NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS site_permissions (
+        origin TEXT NOT NULL,
+        permission TEXT NOT NULL,
+        decision TEXT NOT NULL CHECK (decision IN ('allow', 'block')),
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (origin, permission)
+      );
+
+      CREATE TABLE IF NOT EXISTS stats (
+        key TEXT PRIMARY KEY,
+        value INTEGER NOT NULL
       );
     `);
 
@@ -260,12 +311,7 @@ export class BrowserDatabase {
       this.db.exec("DELETE FROM history");
       return;
     }
-    const durations: Record<Exclude<HistoryClearPeriod, "all">, number> = {
-      hour: 60 * 60 * 1000,
-      day: 24 * 60 * 60 * 1000,
-      week: 7 * 24 * 60 * 60 * 1000,
-    };
-    const cutoff = now - durations[period];
+    const cutoff = now - CLEAR_PERIODS[period];
     this.db.prepare("DELETE FROM history WHERE visited_at >= ?").run(cutoff);
   }
 
@@ -328,6 +374,79 @@ export class BrowserDatabase {
 
   deleteDownload(id: string): void {
     this.db.prepare("DELETE FROM downloads WHERE id = ?").run(id);
+  }
+
+  /** Removes finished download records created in the given period; files on disk are kept. */
+  clearDownloads(period: HistoryClearPeriod, now = Date.now()): void {
+    const finished = "status NOT IN ('in_progress', 'paused')";
+    if (period === "all") {
+      this.db.exec(`DELETE FROM downloads WHERE ${finished}`);
+      return;
+    }
+    this.db
+      .prepare(`DELETE FROM downloads WHERE ${finished} AND created_at >= ?`)
+      .run(now - CLEAR_PERIODS[period]);
+  }
+
+  getSitePermissions(): SitePermission[] {
+    return this.db
+      .prepare(
+        `SELECT origin, permission, decision, updated_at AS updatedAt
+         FROM site_permissions
+         ORDER BY origin ASC, permission ASC`,
+      )
+      .all() as unknown as SitePermission[];
+  }
+
+  getSitePermission(origin: string, permission: ManagedPermission): "allow" | "block" | null {
+    const row = this.db
+      .prepare("SELECT decision FROM site_permissions WHERE origin = ? AND permission = ?")
+      .get(origin, permission) as { decision: "allow" | "block" } | undefined;
+    return row?.decision ?? null;
+  }
+
+  setSitePermission(
+    origin: string,
+    permission: ManagedPermission,
+    decision: "allow" | "block" | "default",
+    now = Date.now(),
+  ): void {
+    if (decision === "default") {
+      this.db
+        .prepare("DELETE FROM site_permissions WHERE origin = ? AND permission = ?")
+        .run(origin, permission);
+      return;
+    }
+    this.db
+      .prepare(
+        `INSERT INTO site_permissions (origin, permission, decision, updated_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(origin, permission) DO UPDATE SET
+           decision = excluded.decision,
+           updated_at = excluded.updated_at`,
+      )
+      .run(origin, permission, decision, now);
+  }
+
+  clearSitePermissions(): void {
+    this.db.exec("DELETE FROM site_permissions");
+  }
+
+  getStat(key: string): number {
+    const row = this.db.prepare("SELECT value FROM stats WHERE key = ?").get(key) as
+      | { value: number }
+      | undefined;
+    return row?.value ?? 0;
+  }
+
+  incrementStat(key: string, amount: number): void {
+    if (amount <= 0) return;
+    this.db
+      .prepare(
+        `INSERT INTO stats (key, value) VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = value + excluded.value`,
+      )
+      .run(key, amount);
   }
 
   close(): void {

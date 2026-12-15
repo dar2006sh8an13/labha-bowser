@@ -10,21 +10,33 @@ import {
   LoaderCircle,
   LockKeyhole,
   Plus,
+  LockOpen,
   RotateCw,
   Search,
-  ShieldCheck,
+  Settings,
+  Shield,
+  ShieldOff,
   Star,
+  VenetianMask,
   X,
 } from "lucide-react";
 import type {
+  AddressSuggestion,
   BookmarkFolder,
   BookmarkItem,
   DownloadRecord,
   HistoryClearPeriod,
   HistoryEntry,
+  SettingsSnapshot,
+  WindowInfo,
 } from "../electron/shared";
 import { LibraryPanel, type PanelTab } from "./components/LibraryPanel";
+import { ProtectionPanel } from "./components/ProtectionPanel";
+import { SettingsPage } from "./components/SettingsPage";
+import { errorMessage } from "./lib/errors";
 import { useBrowserStore } from "./store/browserStore";
+
+type SidePanel = PanelTab | "protection";
 
 function displayAddress(url: string): string {
   if (!url) return "";
@@ -42,7 +54,14 @@ export default function App() {
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
   const [address, setAddress] = useState("");
   const [error, setError] = useState("");
-  const [activePanel, setActivePanel] = useState<PanelTab | null>(null);
+  const [activePanel, setActivePanel] = useState<SidePanel | null>(null);
+  const [windowInfo, setWindowInfo] = useState<WindowInfo | null>(null);
+  const [settingsSnapshot, setSettingsSnapshot] = useState<SettingsSnapshot | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
+  const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
+  const [selectedSuggestion, setSelectedSuggestion] = useState(-1);
+  const [addressEdited, setAddressEdited] = useState(false);
+  const isPrivate = windowInfo?.isPrivate ?? false;
   const [folders, setFolders] = useState<BookmarkFolder[]>([]);
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
   const [barBookmarks, setBarBookmarks] = useState<BookmarkItem[]>([]);
@@ -82,6 +101,18 @@ export default function App() {
     const unsubscribeFocus = window.labha.onFocusAddress(() => {
       if (mounted) focusAddress();
     });
+    const unsubscribeSettings = window.labha.onSettingsChange((snapshot) => {
+      if (mounted) setSettingsSnapshot(snapshot);
+    });
+    const unsubscribeOpenSettings = window.labha.onOpenSettings(() => {
+      if (mounted) setShowSettings(true);
+    });
+    void window.labha.getWindowInfo().then((info) => {
+      if (mounted) setWindowInfo(info);
+    });
+    void window.labha.getSettings().then((snapshot) => {
+      if (mounted) setSettingsSnapshot(snapshot);
+    });
     const unsubscribeDownloads = window.labha.onDownloadsChange((records) => {
       if (!mounted) return;
       setDownloads((prev) => {
@@ -102,6 +133,8 @@ export default function App() {
       unsubscribeState();
       unsubscribeFocus();
       unsubscribeDownloads();
+      unsubscribeSettings();
+      unsubscribeOpenSettings();
     };
   }, [desktopAvailable, refreshBookmarks, setState]);
 
@@ -118,7 +151,36 @@ export default function App() {
   useEffect(() => {
     setAddress(activeTab ? displayAddress(activeTab.url) : "");
     setError("");
+    setAddressEdited(false);
+    setSuggestions([]);
   }, [activeTab?.id, activeTab?.url]);
+
+  // Websites are native views drawn above the page, so they are hidden while Settings is open.
+  useEffect(() => {
+    if (!desktopAvailable) return;
+    window.labha.setContentVisible(!showSettings);
+  }, [desktopAvailable, showSettings]);
+
+  useEffect(() => {
+    if (!desktopAvailable || !addressEdited || !address.trim()) {
+      setSuggestions([]);
+      setSelectedSuggestion(-1);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void window.labha.getAddressSuggestions(address).then((items) => {
+        if (!cancelled) {
+          setSuggestions(items);
+          setSelectedSuggestion(-1);
+        }
+      }).catch(() => undefined);
+    }, 140);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [address, addressEdited, desktopAvailable]);
 
   useEffect(() => {
     if (!desktopAvailable) return;
@@ -144,18 +206,25 @@ export default function App() {
     };
   }, [desktopAvailable]);
 
-  async function submitAddress(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!desktopAvailable) return;
-    if (!activeTab || !address.trim()) return;
+  async function openAddress(input: string) {
+    if (!desktopAvailable || !activeTab || !input.trim()) return;
     setError("");
+    setSuggestions([]);
+    setAddressEdited(false);
+    setShowSettings(false);
     try {
-      await window.labha.navigate(activeTab.id, address);
+      await window.labha.navigate(activeTab.id, input);
       addressRef.current?.blur();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not open this address.");
+      setError(errorMessage(reason, "Could not open this address."));
       addressRef.current?.select();
     }
+  }
+
+  async function submitAddress(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const chosen = suggestions[selectedSuggestion];
+    await openAddress(chosen ? chosen.url ?? chosen.text : address);
   }
 
   function focusAddress() {
@@ -191,7 +260,7 @@ export default function App() {
     }
   }
 
-  function togglePanel(panel: PanelTab) {
+  function togglePanel(panel: SidePanel) {
     setActivePanel((current) => {
       const next = current === panel ? null : panel;
       if (next === "history") void refreshHistory();
@@ -200,8 +269,15 @@ export default function App() {
     });
   }
 
+  const engineName = settingsSnapshot?.searchEngines.find(
+    (engine) => engine.id === settingsSnapshot.settings.searchEngineId,
+  )?.name ?? "Google";
+  const isHttps = activeTab?.url.startsWith("https:") && !activeTab.errorMessage;
+  const isHttp = activeTab?.url.startsWith("http:");
+  const blockerEnabled = settingsSnapshot?.settings.adBlockEnabled ?? true;
+
   return (
-    <main className="browser">
+    <main className={`browser${isPrivate ? " private" : ""}`}>
       <header className="chrome">
         <div className="tab-strip" aria-label="Browser tabs">
           <div className="brand" title="Labha Browser">
@@ -245,7 +321,11 @@ export default function App() {
           <button className="icon-button new-tab" disabled={!desktopAvailable} onClick={() => void window.labha.createTab()} aria-label="New tab" title="New tab (Ctrl+T)">
             <Plus size={17} />
           </button>
-          <div className="window-caption">LABHA <span> BROWSER</span></div>
+          {isPrivate ? (
+            <div className="window-caption private-caption"><VenetianMask size={13} /> PRIVATE <span> WINDOW</span></div>
+          ) : (
+            <div className="window-caption">LABHA <span> BROWSER</span></div>
+          )}
         </div>
 
         <div className="toolbar">
@@ -274,27 +354,61 @@ export default function App() {
             </button>
           </div>
           <form className={`address-form${error ? " has-error" : ""}`} onSubmit={(event) => void submitAddress(event)}>
-            <span className="address-icon" aria-hidden="true">
-              {activeTab?.url.startsWith("https:") ? <LockKeyhole size={14} /> : <Search size={15} />}
-            </span>
+            <button
+              type="button"
+              className={`address-icon site-info-button${isHttp ? " insecure" : ""}`}
+              disabled={!activeTab?.url}
+              onClick={() => togglePanel("protection")}
+              aria-label={isHttps ? "Secure connection — view site information" : isHttp ? "Not secure — view site information" : "Site information"}
+              title={isHttps ? "Connection is secure" : isHttp ? "Connection is not secure" : "Site information"}
+            >
+              {isHttps ? <LockKeyhole size={14} /> : isHttp ? <LockOpen size={14} /> : <Search size={15} />}
+            </button>
+            {isHttp && !addressEdited && <span className="not-secure-label">Not secure</span>}
             <input
               ref={addressRef}
               value={address}
               onChange={(event) => {
                 setAddress(event.target.value);
+                setAddressEdited(true);
                 if (error) setError("");
               }}
               onFocus={(event) => event.currentTarget.select()}
-              placeholder="Search or enter an address"
+              onBlur={() => window.setTimeout(() => setSuggestions([]), 150)}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowDown" && suggestions.length) {
+                  event.preventDefault();
+                  setSelectedSuggestion((index) => (index + 1) % suggestions.length);
+                } else if (event.key === "ArrowUp" && suggestions.length) {
+                  event.preventDefault();
+                  setSelectedSuggestion((index) => (index <= 0 ? suggestions.length - 1 : index - 1));
+                } else if (event.key === "Escape") {
+                  setSuggestions([]);
+                  setAddressEdited(false);
+                  setAddress(activeTab ? displayAddress(activeTab.url) : "");
+                }
+              }}
+              placeholder={`Search with ${engineName} or enter an address`}
               aria-label="Search or enter an address"
+              aria-autocomplete="list"
+              aria-expanded={suggestions.length > 0}
+              aria-controls="address-suggestions"
               spellCheck={false}
               disabled={!desktopAvailable}
             />
-            {activeTab?.url.startsWith("https:") && !activeTab.errorMessage && (
-              <span className="security-indicator" aria-label="Secure HTTPS connection" title="Secure HTTPS connection">
-                <ShieldCheck size={16} />
-              </span>
-            )}
+            <button
+              type="button"
+              className={`shield-button${blockerEnabled ? "" : " off"}${activePanel === "protection" ? " is-active" : ""}`}
+              disabled={!activeTab?.url}
+              onClick={() => togglePanel("protection")}
+              aria-label={`Ad and tracker blocking: ${activeTab?.blockedCount ?? 0} blocked on this page`}
+              title={blockerEnabled ? `${activeTab?.blockedCount ?? 0} ads and trackers blocked on this page` : "Ad and tracker blocking is off"}
+            >
+              {blockerEnabled ? <Shield size={15} /> : <ShieldOff size={15} />}
+              {blockerEnabled && (activeTab?.blockedCount ?? 0) > 0 && (
+                <span className="shield-count">{(activeTab?.blockedCount ?? 0) > 99 ? "99+" : activeTab?.blockedCount}</span>
+              )}
+            </button>
             <button
               type="button"
               className={`bookmark-star${activeBookmark ? " active" : ""}`}
@@ -341,7 +455,31 @@ export default function App() {
               )}
             </button>
           </div>
-          <button className="profile-button" disabled={!desktopAvailable} title="Browsing profile" aria-label="Browsing profile">L</button>
+          <div className="toolbar-actions">
+            <button
+              type="button"
+              className="icon-button"
+              disabled={!desktopAvailable}
+              onClick={() => void window.labha.openPrivateWindow()}
+              aria-label="New private window"
+              title="New private window (Ctrl+Shift+N)"
+            >
+              <VenetianMask size={16} />
+            </button>
+            <button
+              type="button"
+              className={`icon-button${showSettings ? " is-active" : ""}`}
+              disabled={!desktopAvailable}
+              onClick={() => {
+                if (isPrivate) void window.labha.openSettings();
+                else setShowSettings((open) => !open);
+              }}
+              aria-label="Settings"
+              title="Settings (Ctrl+,)"
+            >
+              <Settings size={16} />
+            </button>
+          </div>
         </div>
         <div className="bookmarks-bar" aria-label="Bookmarks bar">
           {barFolders.map((folder) => (
@@ -379,6 +517,27 @@ export default function App() {
             </span>
           )}
         </div>
+        {suggestions.length > 0 && (
+          <ul className="address-suggestions" id="address-suggestions" role="listbox" aria-label="Suggestions">
+            {suggestions.map((item, index) => (
+              <li
+                key={`${item.kind}-${item.url ?? item.text}-${index}`}
+                role="option"
+                aria-selected={index === selectedSuggestion}
+                className={index === selectedSuggestion ? "selected" : ""}
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                  void openAddress(item.url ?? item.text);
+                }}
+              >
+                {item.kind === "history" ? <Clock size={13} /> : item.kind === "bookmark" ? <Star size={13} /> : item.kind === "url" ? <Globe2 size={13} /> : <Search size={13} />}
+                <span className="suggestion-text">{item.text}</span>
+                {item.url && item.kind !== "url" && <span className="suggestion-meta">{displayAddress(item.url)}</span>}
+                {item.kind === "search" && <span className="suggestion-meta">{item.title}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
         {error && <div className="address-error" role="alert">{error}</div>}
         {activeTab?.isLoading && (
           <div className="loading-progress" role="progressbar" aria-label="Loading website" />
@@ -386,7 +545,9 @@ export default function App() {
       </header>
       <div className="workspace">
         <section ref={contentRef} className="web-content" aria-label="Website content">
-          {!desktopAvailable ? (
+          {showSettings && settingsSnapshot && !isPrivate ? (
+            <SettingsPage snapshot={settingsSnapshot} windowInfo={windowInfo} onClose={() => setShowSettings(false)} />
+          ) : !desktopAvailable ? (
             <div className="preview-notice">
               <span className="preview-icon"><Globe2 size={24} /></span>
               <strong>Labha Browser preview</strong>
@@ -400,8 +561,23 @@ export default function App() {
             </div>
           ) : null}
         </section>
-        {activePanel && (
+        {activePanel === "protection" && (
+          <ProtectionPanel
+            tabId={activeTab?.id}
+            tabUrl={activeTab?.url ?? ""}
+            blockedCount={activeTab?.blockedCount ?? 0}
+            isPrivate={isPrivate}
+            onClose={() => setActivePanel(null)}
+            onOpenSettings={() => {
+              setActivePanel(null);
+              if (isPrivate) void window.labha.openSettings();
+              else setShowSettings(true);
+            }}
+          />
+        )}
+        {activePanel && activePanel !== "protection" && (
           <LibraryPanel
+            isPrivate={isPrivate}
             activePanel={activePanel}
             onSwitchPanel={(panel) => {
               setActivePanel(panel);

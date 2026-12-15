@@ -23,6 +23,7 @@ import type {
   HistoryClearPeriod,
   HistoryEntry,
 } from "../../electron/shared";
+import { errorMessage } from "../lib/errors";
 
 export type PanelTab = "bookmarks" | "history" | "downloads";
 
@@ -86,6 +87,7 @@ interface LibraryPanelProps {
   onOpenUrl: (url: string) => void;
   currentPageTitle: string;
   currentPageUrl: string;
+  isPrivate?: boolean;
 }
 
 export function LibraryPanel({
@@ -119,6 +121,7 @@ export function LibraryPanel({
   onOpenUrl,
   currentPageTitle,
   currentPageUrl,
+  isPrivate = false,
 }: LibraryPanelProps) {
   const [newFolderName, setNewFolderName] = useState("");
   const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null);
@@ -147,7 +150,7 @@ export function LibraryPanel({
       await onCreateFolder(newFolderName);
       setNewFolderName("");
     } catch (reason) {
-      setPanelError(reason instanceof Error ? reason.message : "Could not create folder.");
+      setPanelError(errorMessage(reason, "Could not create folder."));
     }
   }
 
@@ -158,7 +161,7 @@ export function LibraryPanel({
       await onRenameFolder(id, renameFolderValue);
       setRenamingFolderId(null);
     } catch (reason) {
-      setPanelError(reason instanceof Error ? reason.message : "Could not rename folder.");
+      setPanelError(errorMessage(reason, "Could not rename folder."));
     }
   }
 
@@ -174,7 +177,7 @@ export function LibraryPanel({
       setNewTitle("");
       setNewUrl("");
     } catch (reason) {
-      setPanelError(reason instanceof Error ? reason.message : "Could not add bookmark.");
+      setPanelError(errorMessage(reason, "Could not add bookmark."));
     }
   }
 
@@ -188,7 +191,7 @@ export function LibraryPanel({
       });
       setEditingId(null);
     } catch (reason) {
-      setPanelError(reason instanceof Error ? reason.message : "Could not update bookmark.");
+      setPanelError(errorMessage(reason, "Could not update bookmark."));
     }
   }
 
@@ -458,6 +461,12 @@ export function LibraryPanel({
                 );
               })
             )}
+          </div>
+        </div>
+      ) : activePanel === "history" && isPrivate ? (
+        <div className="panel-body">
+          <div className="panel-empty">
+            Pages you visit in private windows aren’t saved to your history.
           </div>
         </div>
       ) : activePanel === "history" ? (
